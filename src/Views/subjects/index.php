@@ -4,7 +4,7 @@ ob_start();
 
 $canManage = \App\Core\PermissionManager::hasPermission('manage_subjects');
 $isArchivedView = !empty($filters['archived']);
-$hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_type_id']) || !empty($filters['department_id']) || !empty($filters['class_id']);
+$hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_type_id']) || !empty($filters['department_id']) || !empty($filters['class_id']) || !empty($filters['section_id']);
 ?>
 
 <div class="animate-fade-in container-fluid py-3 px-md-4">
@@ -98,6 +98,19 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                             </select>
                         </div>
 
+                        <!-- Section -->
+                        <div class="dept-select-wrapper">
+                            <label class="subjects-filter-label" for="filter_section"><?= htmlspecialchars((string) __('section'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <select name="section_id" id="filter_section" class="form-select dept-filter-select">
+                                <option value=""><?= __('all_sections') ?? 'Toutes les sections' ?></option>
+                                <?php foreach ($sections as $section): ?>
+                                    <option value="<?= (int) $section['id'] ?>" <?= (int) ($filters['section_id'] ?? 0) === (int) $section['id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars((string) $section['nom']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
                         <!-- Classe -->
                         <div class="dept-select-wrapper">
                             <label class="subjects-filter-label" for="filter_class"><?= htmlspecialchars((string) __('class'), ENT_QUOTES, 'UTF-8') ?></label>
@@ -105,7 +118,9 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                                 <option value=""><?= __('all_classes') ?? 'Toutes les classes' ?></option>
                                 <?php foreach ($classes as $class): ?>
                                     <option value="<?= $class['id'] ?>"
-                                        data-teaching-type="<?= $class['teaching_type_id'] ?? '' ?>" <?= (int) ($filters['class_id'] ?? 0) === (int) $class['id'] ? 'selected' : '' ?>>
+                                        data-teaching-type="<?= $class['teaching_type_id'] ?? '' ?>"
+                                        data-department-id="<?= $class['department_id'] ?? '' ?>"
+                                        data-section-id="<?= $class['section_id'] ?? '' ?>" <?= (int) ($filters['class_id'] ?? 0) === (int) $class['id'] ? 'selected' : '' ?>>
                                         <?= htmlspecialchars((string) $class['nom']) ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -1337,7 +1352,7 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
 
             .subjects-filter-fields {
                 display: grid !important;
-                grid-template-columns: minmax(240px, 1.65fr) repeat(3, minmax(145px, 1fr));
+                grid-template-columns: minmax(240px, 1.65fr) repeat(4, minmax(145px, 1fr));
                 gap: 0.75rem !important;
                 min-width: 0;
             }
@@ -1734,6 +1749,7 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
             const filterTT = document.getElementById('filter_teaching_type');
             const filterDept = document.getElementById('filter_department');
             const filterClass = document.getElementById('filter_class');
+            const filterSection = document.getElementById('filter_section');
             let debounceTimer;
 
             if (searchInput && filterForm) {
@@ -2031,9 +2047,12 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 }
             });
 
-            [filterTT, filterDept, filterClass].forEach(selectEl => {
+            [filterTT, filterDept, filterClass, filterSection].forEach(selectEl => {
                 if (selectEl && filterForm) {
                     selectEl.addEventListener('change', function () {
+                        if (selectEl === filterTT || selectEl === filterDept || selectEl === filterSection) {
+                            updateDependentFilters();
+                        }
                         filterForm.submit();
                     });
                 }
@@ -2085,13 +2104,20 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 }
 
                 // 2. Filtrer les Classes
+                const selectedDept = filterDept ? filterDept.value : '';
+                const selectedSection = filterSection ? filterSection.value : '';
                 const currentClassId = filterClass.value;
                 filterClass.innerHTML = '<option value=""><?= addslashes(__('all_classes') ?? 'Toutes les classes') ?></option>';
                 let classValid = false;
 
                 originalClasses.forEach(opt => {
                     const optTT = opt.getAttribute('data-teaching-type');
-                    if (!selectedTT || !optTT || optTT === selectedTT) {
+                    const optDept = opt.getAttribute('data-department-id') || '';
+                    const optSection = opt.getAttribute('data-section-id') || '';
+                    const matchesTeachingType = !selectedTT || !optTT || optTT === selectedTT;
+                    const matchesDepartment = !selectedDept || optDept === selectedDept;
+                    const matchesSection = !selectedSection || optSection === selectedSection;
+                    if (matchesTeachingType && matchesDepartment && matchesSection) {
                         const cloned = opt.cloneNode(true);
                         if (cloned.value === currentClassId) {
                             cloned.selected = true;
@@ -2118,15 +2144,16 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 if (filterTT && filterTT.value) params.set('teaching_type_id', filterTT.value);
                 if (filterDept && filterDept.value) params.set('department_id', filterDept.value);
                 if (filterClass && filterClass.value) params.set('class_id', filterClass.value);
+                if (filterSection && filterSection.value) params.set('section_id', filterSection.value);
 
                 const queryString = params.toString() ? `?${params.toString()}` : '';
                 if (btnPdf) btnPdf.setAttribute('href', `/subjects/export${queryString}`);
                 if (btnExcel) btnExcel.setAttribute('href', `/subjects/exportExcel${queryString}`);
             }
 
-            filterTT.addEventListener('change', updateDependentFilters);
             if (filterDept) filterDept.addEventListener('change', updateExportLinks);
             if (filterClass) filterClass.addEventListener('change', updateExportLinks);
+            if (filterSection) filterSection.addEventListener('change', updateExportLinks);
             if (searchInput) searchInput.addEventListener('input', updateExportLinks);
 
             updateDependentFilters();
