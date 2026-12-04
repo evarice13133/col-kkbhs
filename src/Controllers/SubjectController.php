@@ -185,7 +185,7 @@ class SubjectController
         ]);
         $subjectStats = $statsStmt->fetch(PDO::FETCH_ASSOC);
 
-                $classesStmt = $this->db->prepare("SELECT c.id, c.nom, c.teaching_type_id, c.teaching_form_id
+                $classesStmt = $this->db->prepare("SELECT c.id, c.nom, c.teaching_type_id, c.teaching_form_id, c.department_id, c.section_id
                                                                                      FROM classes c
                                                                                      LEFT JOIN departments d ON c.department_id = d.id
                                                                                      LEFT JOIN cycles cy ON c.cycle_id = cy.id
@@ -233,6 +233,7 @@ class SubjectController
         $subjectBulkClasses = $subjectBulkClasses->fetchAll(PDO::FETCH_ASSOC);
         $teachingForms = $this->db->query("SELECT id, nom, code, teaching_type_id FROM teaching_forms WHERE status = 1 ORDER BY nom ASC")->fetchAll(PDO::FETCH_ASSOC);
         $departments = $this->db->query("SELECT d.id, d.nom, d.teaching_type_id, d.teaching_form_id FROM departments d LEFT JOIN teaching_types tt ON d.teaching_type_id = tt.id WHERE d.status = 1 AND (d.teaching_type_id IS NULL OR tt.actif = 1) ORDER BY d.nom ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $sections = $this->db->query("SELECT id, nom FROM sections WHERE status = 1 ORDER BY nom ASC")->fetchAll(PDO::FETCH_ASSOC);
         include __DIR__ . '/../Views/subjects/index.php';
     }
 
@@ -1646,7 +1647,20 @@ class SubjectController
             ? (int) $filters['teaching_type_id']
             : (int) ($defaultTeachingTypeId ?? 0);
         $departmentId = (int) ($filters['department_id'] ?? 0);
+        $sectionId = (int) ($filters['section_id'] ?? 0);
         $unassigned = !empty($filters['unassigned']);
+        $sectionFilterCondition = "EXISTS (
+            SELECT 1 FROM subject_groups sg_section
+            WHERE sg_section.section_id = ?
+              AND (
+                  sg_section.id = s.subject_group_id
+                  OR EXISTS (
+                      SELECT 1 FROM subject_group_assignments sga_section
+                      WHERE sga_section.subject_id = s.id
+                        AND sga_section.subject_group_id = sg_section.id
+                  )
+              )
+        )";
 
         if ($archived) {
             $conditions = ['s.status = 0', '(tt.actif = 1 OR s.teaching_type_id IS NULL)'];
@@ -1670,6 +1684,10 @@ class SubjectController
                     WHERE sc.subject_id = s.id AND c.department_id = ?
                 )';
                 $params[] = $departmentId;
+            }
+            if ($sectionId > 0) {
+                $conditions[] = $sectionFilterCondition;
+                $params[] = $sectionId;
             }
             $where = implode(' AND ', $conditions);
             $countStmt = $this->db->prepare("SELECT COUNT(*) FROM subjects s LEFT JOIN teaching_types tt ON tt.id = s.teaching_type_id WHERE {$where}");
@@ -1699,6 +1717,7 @@ class SubjectController
                 'class_id' => $classId,
                 'teaching_type_id' => $teachingTypeId,
                 'department_id' => $departmentId,
+                'section_id' => $sectionId,
                 'unassigned' => $unassigned,
                 'archived' => true,
             ], $totalCount];
@@ -1796,6 +1815,10 @@ class SubjectController
             $countParams[] = $activeYearId;
             $countParams[] = $departmentId;
             $countParams[] = $activeYearId;
+        }
+        if ($sectionId > 0) {
+            $countSql .= " AND $sectionFilterCondition";
+            $countParams[] = $sectionId;
         }
 
         $countSql .= $archived ? " AND s.status = 0" : " AND s.status = 1";
@@ -1896,6 +1919,10 @@ class SubjectController
             $params[] = $departmentId;
             $params[] = $activeYearId;
         }
+        if ($sectionId > 0) {
+            $sql .= " AND $sectionFilterCondition";
+            $params[] = $sectionId;
+        }
 
         $sql .= $archived ? " AND s.status = 0" : " AND s.status = 1";
 
@@ -1909,7 +1936,7 @@ class SubjectController
         $stmt->execute($params);
         $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return [$data, ['q' => $search, 'class_id' => $classId, 'teaching_type_id' => $teachingTypeId, 'department_id' => $departmentId, 'unassigned' => $unassigned, 'archived' => $archived], $totalCount];
+        return [$data, ['q' => $search, 'class_id' => $classId, 'teaching_type_id' => $teachingTypeId, 'department_id' => $departmentId, 'section_id' => $sectionId, 'unassigned' => $unassigned, 'archived' => $archived], $totalCount];
     }
 
     private function hasColumn(string $table, string $column): bool
