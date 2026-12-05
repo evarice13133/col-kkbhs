@@ -20,6 +20,8 @@ $cardFieldLabels = [
 	'photo' => __('access_card_no_photo'),
 	'class_name' => __('class'),
 	'tranches' => __('access_card_installment'),
+	'principal_signature' => __('signature_label'),
+	'school_stamp' => __('school_stamp_label'),
 ];
 $cardFieldKeys = array_keys($cardFieldLabels);
 $selectedSection = null;

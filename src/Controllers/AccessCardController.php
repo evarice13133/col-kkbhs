@@ -179,6 +179,7 @@ class AccessCardController
             $classId = 0;
         }
         $palette = AccessCardPalette::fromArray($_GET['palette'] ?? []);
+        $passFields = $this->normalizePassFields($_GET['fields'] ?? null);
 
         include __DIR__ . '/../Views/id_card/passes/index.php';
     }
@@ -235,6 +236,7 @@ class AccessCardController
 
         $cardsPerPage = $orientation === 'portrait' ? 8 : 4;
         $palette = AccessCardPalette::fromArray($_GET['palette'] ?? []);
+        $passFields = $this->normalizePassFields($_GET['fields'] ?? null);
         $printCards = [];
         foreach ($classes as $class) {
             $teachingTypeId = (int) $class['teaching_type_id'];
@@ -255,9 +257,9 @@ class AccessCardController
 
     private function normalizeCardFields($values): array
     {
-        $allowed = ['school_year', 'last_name', 'first_name', 'matricule', 'level_cycle', 'photo', 'class_name', 'tranches'];
+        $allowed = ['school_year', 'last_name', 'first_name', 'matricule', 'level_cycle', 'photo', 'class_name', 'tranches', 'principal_signature', 'school_stamp'];
         if (!is_array($values)) {
-            return $allowed;
+            return array_values(array_diff($allowed, ['principal_signature', 'school_stamp']));
         }
 
         $values = array_values(array_filter(
@@ -270,9 +272,9 @@ class AccessCardController
 
     private function normalizeIdentityCardFields($values): array
     {
-        $allowed = ['last_name', 'first_name', 'birth', 'birth_place', 'sex', 'class_name', 'contact', 'photo', 'matricule', 'school_year', 'qr_code'];
+        $allowed = ['last_name', 'first_name', 'birth', 'birth_place', 'sex', 'class_name', 'contact', 'photo', 'matricule', 'school_year', 'qr_code', 'principal_signature', 'school_stamp'];
         if (!is_array($values)) {
-            return $allowed;
+            return array_values(array_diff($allowed, ['principal_signature', 'school_stamp']));
         }
 
         $values = array_values(array_filter(
@@ -281,6 +283,19 @@ class AccessCardController
         ));
 
         return $values;
+    }
+
+    private function normalizePassFields($values): array
+    {
+        $allowed = ['principal_signature', 'school_stamp'];
+        if (!is_array($values)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            $values,
+            static fn($value): bool => is_string($value) && in_array($value, $allowed, true)
+        )));
     }
 
     private function getActiveAcademicYear(): array
