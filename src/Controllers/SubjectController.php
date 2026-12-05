@@ -1649,6 +1649,7 @@ class SubjectController
         $departmentId = (int) ($filters['department_id'] ?? 0);
         $sectionId = (int) ($filters['section_id'] ?? 0);
         $unassigned = !empty($filters['unassigned']);
+        $unassignedTeacher = !empty($filters['unassigned_teacher']);
         $sectionFilterCondition = "EXISTS (
             SELECT 1 FROM subject_groups sg_section
             WHERE sg_section.section_id = ?
@@ -1661,6 +1662,17 @@ class SubjectController
                   )
               )
         )";
+        $teacherAssignmentCondition = "EXISTS (
+              SELECT 1
+              FROM teacher_assignments ta_indicator
+              JOIN users u_indicator ON u_indicator.id = ta_indicator.user_id
+                  AND u_indicator.role = 'enseignant' AND u_indicator.status = 1
+              LEFT JOIN classes c_indicator ON c_indicator.id = ta_indicator.class_id
+              WHERE ta_indicator.subject_id = s.id
+                AND ta_indicator.academic_year_id = " . (int) $activeYearId . "
+                AND (ta_indicator.class_id IS NULL OR c_indicator.status = 1)
+        )";
+        $unassignedTeacherCondition = 'NOT ' . $teacherAssignmentCondition;
 
         if ($archived) {
             $conditions = ['s.status = 0', '(tt.actif = 1 OR s.teaching_type_id IS NULL)'];
@@ -1689,12 +1701,17 @@ class SubjectController
                 $conditions[] = $sectionFilterCondition;
                 $params[] = $sectionId;
             }
+            if ($unassignedTeacher) {
+                $conditions[] = $unassignedTeacherCondition;
+            }
             $where = implode(' AND ', $conditions);
             $countStmt = $this->db->prepare("SELECT COUNT(*) FROM subjects s LEFT JOIN teaching_types tt ON tt.id = s.teaching_type_id WHERE {$where}");
             $countStmt->execute($params);
             $totalCount = (int) $countStmt->fetchColumn();
 
-            $sql = "SELECT s.*, tt.nom AS teaching_type_nom, sg.libelle AS subject_group_libelle,
+            $sql = "SELECT s.*, tt.nom AS teaching_type_nom,
+                           $teacherAssignmentCondition AS has_teacher_assignment,
+                           sg.libelle AS subject_group_libelle,
                            COALESCE(GROUP_CONCAT(DISTINCT sg2.libelle ORDER BY sg2.libelle SEPARATOR ', '), sg.libelle, s.groupe) AS group_list,
                            GROUP_CONCAT(DISTINCT c.nom ORDER BY c.nom SEPARATOR ', ') AS classes_list
                     FROM subjects s
@@ -1719,6 +1736,7 @@ class SubjectController
                 'department_id' => $departmentId,
                 'section_id' => $sectionId,
                 'unassigned' => $unassigned,
+                'unassigned_teacher' => $unassignedTeacher,
                 'archived' => true,
             ], $totalCount];
         }
@@ -1796,6 +1814,9 @@ class SubjectController
             $countParams[] = $activeYearId;
             $countParams[] = $activeYearId;
         }
+        if ($unassignedTeacher) {
+            $countSql .= " AND $unassignedTeacherCondition";
+        }
         if ($teachingTypeId > 0) {
             $countSql .= " AND s.teaching_type_id = ?";
             $countParams[] = $teachingTypeId;
@@ -1828,6 +1849,7 @@ class SubjectController
 
         // 2. Fetch data
         $sql = "SELECT s.*, tt.nom as teaching_type_nom,
+                $teacherAssignmentCondition AS has_teacher_assignment,
                 sg.libelle as subject_group_libelle,
                 COALESCE(
                     (SELECT GROUP_CONCAT(DISTINCT sg2.libelle ORDER BY sg2.libelle SEPARATOR ', ')
@@ -1897,6 +1919,9 @@ class SubjectController
             $params[] = $activeYearId;
             $params[] = $activeYearId;
         }
+        if ($unassignedTeacher) {
+            $sql .= " AND $unassignedTeacherCondition";
+        }
 
         if ($teachingTypeId > 0) {
             $sql .= " AND s.teaching_type_id = ?";
@@ -1936,7 +1961,7 @@ class SubjectController
         $stmt->execute($params);
         $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return [$data, ['q' => $search, 'class_id' => $classId, 'teaching_type_id' => $teachingTypeId, 'department_id' => $departmentId, 'section_id' => $sectionId, 'unassigned' => $unassigned, 'archived' => $archived], $totalCount];
+        return [$data, ['q' => $search, 'class_id' => $classId, 'teaching_type_id' => $teachingTypeId, 'department_id' => $departmentId, 'section_id' => $sectionId, 'unassigned' => $unassigned, 'unassigned_teacher' => $unassignedTeacher, 'archived' => $archived], $totalCount];
     }
 
     private function hasColumn(string $table, string $column): bool

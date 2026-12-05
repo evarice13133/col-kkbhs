@@ -4,7 +4,7 @@ ob_start();
 
 $canManage = \App\Core\PermissionManager::hasPermission('manage_subjects');
 $isArchivedView = !empty($filters['archived']);
-$hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_type_id']) || !empty($filters['department_id']) || !empty($filters['class_id']) || !empty($filters['section_id']);
+$hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_type_id']) || !empty($filters['department_id']) || !empty($filters['class_id']) || !empty($filters['section_id']) || !empty($filters['unassigned_teacher']);
 ?>
 
 <div class="animate-fade-in container-fluid py-3 px-md-4">
@@ -59,83 +59,92 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 <?php if ($isArchivedView): ?>
                     <input type="hidden" name="archived" value="1">
                 <?php endif; ?>
-                <div class="d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-between subjects-filter-layout">
+                <div class="subjects-filter-layout">
+                    <!-- Recherche instantanée -->
+                    <div class="subjects-filter-search-field">
+                        <label class="subjects-filter-label" for="search-input"><?= htmlspecialchars((string) __('subject'), ENT_QUOTES, 'UTF-8') ?></label>
+                        <div class="dept-search-pill position-relative">
+                            <i class="bi bi-search search-icon"></i>
+                            <input type="text" name="q" id="search-input" class="form-control dept-filter-input ps-5"
+                                value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>"
+                                placeholder="<?= __('search') ?? 'Rechercher' ?> (<?= __('subject_name') ?? 'Intitulé de la matière' ?>)...">
+                        </div>
+                    </div>
 
-                    <div class="d-flex flex-column flex-sm-row gap-2 flex-grow-1 flex-wrap subjects-filter-fields">
-                        <!-- Recherche instantanée -->
-                        <div class="subjects-filter-search-field">
-                            <label class="subjects-filter-label" for="search-input"><?= htmlspecialchars((string) __('subject'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <div class="dept-search-pill position-relative">
-                                <i class="bi bi-search search-icon"></i>
-                                <input type="text" name="q" id="search-input" class="form-control dept-filter-input ps-5"
-                                    value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>"
-                                    placeholder="<?= __('search') ?? 'Rechercher' ?> (<?= __('subject_name') ?? 'Intitulé de la matière' ?>)...">
+                    <div class="subjects-filter-controls-scroll">
+                        <div class="subjects-filter-fields">
+                            <!-- Type Enseignement -->
+                            <div class="dept-select-wrapper">
+                                <label class="subjects-filter-label" for="filter_teaching_type"><?= htmlspecialchars((string) __('teaching_type'), ENT_QUOTES, 'UTF-8') ?></label>
+                                <select name="teaching_type_id" id="filter_teaching_type"
+                                    class="form-select dept-filter-select">
+                                    <option value=""><?= __('all_teaching_types') ?? 'Tous les Types' ?></option>
+                                    <?php foreach ($teachingTypes as $tt): ?>
+                                        <option value="<?= $tt['id'] ?>" <?= (int) ($filters['teaching_type_id'] ?? 0) === (int) $tt['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $tt['nom']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Département -->
+                            <div class="dept-select-wrapper">
+                                <label class="subjects-filter-label" for="filter_department"><?= htmlspecialchars((string) __('department'), ENT_QUOTES, 'UTF-8') ?></label>
+                                <select name="department_id" id="filter_department" class="form-select dept-filter-select">
+                                    <option value=""><?= __('all_departments') ?? 'Tous les départements' ?></option>
+                                    <?php foreach ($departments as $dept): ?>
+                                        <option value="<?= $dept['id'] ?>"
+                                            data-teaching-type="<?= $dept['teaching_type_id'] ?? '' ?>" <?= (int) ($filters['department_id'] ?? 0) === (int) $dept['id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $dept['nom']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div class="subjects-filter-unassigned-field">
+                                <span class="subjects-filter-label"><?= htmlspecialchars((string) __('subject_bulk_assigned_teachers'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <label class="subjects-filter-radio" for="filter_unassigned_teacher">
+                                    <input class="form-check-input" type="radio" name="unassigned_teacher" id="filter_unassigned_teacher" value="1"
+                                        <?= !empty($filters['unassigned_teacher']) ? 'checked' : '' ?>>
+                                    <span><?= htmlspecialchars((string) __('subject_bulk_no_teacher'), ENT_QUOTES, 'UTF-8') ?></span>
+                                </label>
+                            </div>
+
+                            <!-- Section -->
+                            <div class="dept-select-wrapper">
+                                <label class="subjects-filter-label" for="filter_section"><?= htmlspecialchars((string) __('section'), ENT_QUOTES, 'UTF-8') ?></label>
+                                <select name="section_id" id="filter_section" class="form-select dept-filter-select">
+                                    <option value=""><?= __('all_sections') ?? 'Toutes les sections' ?></option>
+                                    <?php foreach ($sections as $section): ?>
+                                        <option value="<?= (int) $section['id'] ?>" <?= (int) ($filters['section_id'] ?? 0) === (int) $section['id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $section['nom']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Classe -->
+                            <div class="dept-select-wrapper">
+                                <label class="subjects-filter-label" for="filter_class"><?= htmlspecialchars((string) __('class'), ENT_QUOTES, 'UTF-8') ?></label>
+                                <select name="class_id" id="filter_class" class="form-select dept-filter-select">
+                                    <option value=""><?= __('all_classes') ?? 'Toutes les classes' ?></option>
+                                    <?php foreach ($classes as $class): ?>
+                                        <option value="<?= $class['id'] ?>"
+                                            data-teaching-type="<?= $class['teaching_type_id'] ?? '' ?>"
+                                            data-department-id="<?= $class['department_id'] ?? '' ?>"
+                                            data-section-id="<?= $class['section_id'] ?? '' ?>" <?= (int) ($filters['class_id'] ?? 0) === (int) $class['id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $class['nom']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <!-- Actions Filtre -->
+                            <div class="d-flex gap-2 align-items-center justify-content-end subjects-filter-actions">
+                                <a href="/subjects<?= $isArchivedView ? '?archived=1' : '' ?>"
+                                    class="btn btn-light-theme rounded-circle p-2 d-flex align-items-center justify-content-center reset-btn scale-on-hover"
+                                    style="width: 42px; height: 42px;" title="<?= __('reset') ?? 'Réinitialiser' ?>" aria-label="<?= __('reset') ?? 'Réinitialiser' ?>">
+                                    <i class="bi bi-arrow-counterclockwise fs-5"></i>
+                                </a>
                             </div>
                         </div>
-
-                        <!-- Type Enseignement -->
-                        <div class="dept-select-wrapper">
-                            <label class="subjects-filter-label" for="filter_teaching_type"><?= htmlspecialchars((string) __('teaching_type'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <select name="teaching_type_id" id="filter_teaching_type"
-                                class="form-select dept-filter-select">
-                                <option value=""><?= __('all_teaching_types') ?? 'Tous les Types' ?></option>
-                                <?php foreach ($teachingTypes as $tt): ?>
-                                    <option value="<?= $tt['id'] ?>" <?= (int) ($filters['teaching_type_id'] ?? 0) === (int) $tt['id'] ? 'selected' : '' ?>><?= htmlspecialchars((string) $tt['nom']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- Département -->
-                        <div class="dept-select-wrapper">
-                            <label class="subjects-filter-label" for="filter_department"><?= htmlspecialchars((string) __('department'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <select name="department_id" id="filter_department" class="form-select dept-filter-select">
-                                <option value=""><?= __('all_departments') ?? 'Tous les départements' ?></option>
-                                <?php foreach ($departments as $dept): ?>
-                                    <option value="<?= $dept['id'] ?>"
-                                        data-teaching-type="<?= $dept['teaching_type_id'] ?? '' ?>" <?= (int) ($filters['department_id'] ?? 0) === (int) $dept['id'] ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars((string) $dept['nom']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- Section -->
-                        <div class="dept-select-wrapper">
-                            <label class="subjects-filter-label" for="filter_section"><?= htmlspecialchars((string) __('section'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <select name="section_id" id="filter_section" class="form-select dept-filter-select">
-                                <option value=""><?= __('all_sections') ?? 'Toutes les sections' ?></option>
-                                <?php foreach ($sections as $section): ?>
-                                    <option value="<?= (int) $section['id'] ?>" <?= (int) ($filters['section_id'] ?? 0) === (int) $section['id'] ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars((string) $section['nom']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <!-- Classe -->
-                        <div class="dept-select-wrapper">
-                            <label class="subjects-filter-label" for="filter_class"><?= htmlspecialchars((string) __('class'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <select name="class_id" id="filter_class" class="form-select dept-filter-select">
-                                <option value=""><?= __('all_classes') ?? 'Toutes les classes' ?></option>
-                                <?php foreach ($classes as $class): ?>
-                                    <option value="<?= $class['id'] ?>"
-                                        data-teaching-type="<?= $class['teaching_type_id'] ?? '' ?>"
-                                        data-department-id="<?= $class['department_id'] ?? '' ?>"
-                                        data-section-id="<?= $class['section_id'] ?? '' ?>" <?= (int) ($filters['class_id'] ?? 0) === (int) $class['id'] ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars((string) $class['nom']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
                     </div>
-
-                    <!-- Actions Filtre -->
-                    <div class="d-flex gap-2 align-items-center justify-content-end subjects-filter-actions">
-                        <a href="/subjects<?= $isArchivedView ? '?archived=1' : '' ?>"
-                            class="btn btn-light-theme rounded-circle p-2 d-flex align-items-center justify-content-center reset-btn scale-on-hover"
-                            style="width: 42px; height: 42px;" title="<?= __('reset') ?? 'Réinitialiser' ?>" aria-label="<?= __('reset') ?? 'Réinitialiser' ?>">
-                            <i class="bi bi-arrow-counterclockwise fs-5"></i>
-                        </a>
-                    </div>
-
                 </div>
             </form>
             <div class="subjects-list-toolbar">
@@ -236,8 +245,16 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                                                 style="width: 36px; height: 36px; border: 1px solid rgba(var(--primary-rgb), 0.2);">
                                                 <i class="bi bi-book text-primary small"></i>
                                             </div>
-                                            <div class="fw-bold text-main-theme">
-                                                <?= htmlspecialchars((string) $s['nom']) ?>
+                                            <div class="d-flex flex-column align-items-start gap-1">
+                                                <div class="fw-bold text-main-theme">
+                                                    <?= htmlspecialchars((string) $s['nom']) ?>
+                                                </div>
+                                                <?php if (empty($s['has_teacher_assignment'])): ?>
+                                                    <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25"
+                                                        title="<?= htmlspecialchars((string) __('subject_bulk_no_teacher'), ENT_QUOTES, 'UTF-8') ?>">
+                                                        <i class="bi bi-person-x me-1" aria-hidden="true"></i><?= htmlspecialchars((string) __('subject_bulk_no_teacher'), ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
                                     </td>
@@ -1299,7 +1316,34 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
         }
 
         .subjects-filter-layout {
-            gap: 1rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 0.75rem !important;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .subjects-filter-controls-scroll {
+            width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            overscroll-behavior-x: contain;
+        }
+
+        .subjects-filter-fields {
+            display: grid !important;
+            grid-template-columns:
+                minmax(110px, 1fr)
+                minmax(135px, 1.15fr)
+                minmax(190px, 1.4fr)
+                minmax(100px, 0.85fr)
+                minmax(110px, 0.95fr)
+                44px;
+            align-items: end;
+            gap: 0.6rem !important;
+            min-width: 760px;
         }
 
         .subjects-filter-label {
@@ -1312,7 +1356,8 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
         }
 
         .subjects-filter-search-field,
-        .subjects-filter-fields .dept-select-wrapper {
+        .subjects-filter-fields .dept-select-wrapper,
+        .subjects-filter-fields .subjects-filter-unassigned-field {
             width: 100%;
             min-width: 0 !important;
             max-width: none !important;
@@ -1333,6 +1378,28 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
             padding: 10px 14px !important;
         }
 
+        .subjects-filter-radio {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0.5rem 0.65rem;
+            border: 1px solid var(--border-theme, #cbd5e1);
+            border-radius: 10px;
+            background: var(--bg-body, #f8fafc);
+            color: var(--text-main, #0f172a);
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .subjects-filter-radio .form-check-input {
+            flex: 0 0 auto;
+            margin: 0;
+            accent-color: var(--primary-color, #7c3aed);
+        }
+
         .subjects-filter-actions {
             align-self: end;
             flex-wrap: nowrap;
@@ -1342,38 +1409,6 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
             width: 44px !important;
             height: 44px !important;
             flex: 0 0 44px;
-        }
-
-        @media (min-width: 992px) {
-            .subjects-filter-layout {
-                display: grid !important;
-                grid-template-columns: minmax(0, 1fr) auto;
-            }
-
-            .subjects-filter-fields {
-                display: grid !important;
-                grid-template-columns: minmax(240px, 1.65fr) repeat(4, minmax(145px, 1fr));
-                gap: 0.75rem !important;
-                min-width: 0;
-            }
-        }
-
-        @media (min-width: 576px) and (max-width: 991.98px) {
-            .subjects-filter-layout {
-                display: grid !important;
-                grid-template-columns: minmax(0, 1fr) auto;
-            }
-
-            .subjects-filter-fields {
-                display: grid !important;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 0.75rem !important;
-                min-width: 0;
-            }
-
-            .subjects-filter-search-field {
-                grid-column: 1 / -1;
-            }
         }
 
         @media (max-width: 575.98px) {
@@ -1440,20 +1475,6 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 padding: 0.9rem !important;
             }
 
-            .subjects-filter-layout,
-            .subjects-filter-fields {
-                display: grid !important;
-                grid-template-columns: minmax(0, 1fr);
-                gap: 0.75rem !important;
-            }
-
-            .subjects-filter-actions {
-                width: 100%;
-            }
-
-            .subjects-filter-actions .btn-primary {
-                flex: 1 1 auto;
-            }
         }
 
         /* Animations */
@@ -1750,6 +1771,7 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
             const filterDept = document.getElementById('filter_department');
             const filterClass = document.getElementById('filter_class');
             const filterSection = document.getElementById('filter_section');
+            const filterUnassignedTeacher = document.getElementById('filter_unassigned_teacher');
             let debounceTimer;
 
             if (searchInput && filterForm) {
@@ -2057,6 +2079,11 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                     });
                 }
             });
+            if (filterUnassignedTeacher && filterForm) {
+                filterUnassignedTeacher.addEventListener('change', function () {
+                    filterForm.submit();
+                });
+            }
 
             // L'import ne doit pas dependre de la presence des filtres de la liste.
             const earlyImportFileInput = document.getElementById('subject-import-file');
@@ -2145,6 +2172,7 @@ $hasActiveSubjectFilters = !empty($filters['q']) || !empty($filters['teaching_ty
                 if (filterDept && filterDept.value) params.set('department_id', filterDept.value);
                 if (filterClass && filterClass.value) params.set('class_id', filterClass.value);
                 if (filterSection && filterSection.value) params.set('section_id', filterSection.value);
+                if (filterUnassignedTeacher && filterUnassignedTeacher.checked) params.set('unassigned_teacher', '1');
 
                 const queryString = params.toString() ? `?${params.toString()}` : '';
                 if (btnPdf) btnPdf.setAttribute('href', `/subjects/export${queryString}`);
