@@ -764,13 +764,51 @@ class ClassController
      */
     public function delete($id)
     {
+        $classId = (int) $id;
+
         try {
+            $stmtClass = $this->db->prepare("SELECT id, main_teacher_id FROM classes WHERE id = ?");
+            $stmtClass->execute([$classId]);
+            $class = $stmtClass->fetch(PDO::FETCH_ASSOC);
+
+            if (!$class) {
+                Session::setFlash('error', __('class_delete_not_found'));
+                header("Location: /classes");
+                exit;
+            }
+
+            $stmtEnrollments = $this->db->prepare("SELECT COUNT(*) FROM enrollments WHERE class_id = ?");
+            $stmtEnrollments->execute([$classId]);
+            $hasStudents = (int) $stmtEnrollments->fetchColumn() > 0;
+
+            $hasAssignedTeachers = !empty($class['main_teacher_id']);
+            foreach (['teacher_assignments', 'subject_teacher'] as $table) {
+                $stmtTable = $this->db->query("SHOW TABLES LIKE " . $this->db->quote($table));
+                if ($stmtTable->fetchColumn()) {
+                    $stmtAssignments = $this->db->prepare("SELECT 1 FROM {$table} WHERE class_id = ? LIMIT 1");
+                    $stmtAssignments->execute([$classId]);
+                    $hasAssignedTeachers = $hasAssignedTeachers || (bool) $stmtAssignments->fetchColumn();
+                }
+            }
+
+            $blockingMessages = [];
+            if ($hasStudents) {
+                $blockingMessages[] = __('class_delete_blocked_students');
+            }
+            if ($hasAssignedTeachers) {
+                $blockingMessages[] = __('class_delete_blocked_teachers');
+            }
+            if ($blockingMessages) {
+                Session::setFlash('error', implode(' ', $blockingMessages));
+                header("Location: /classes");
+                exit;
+            }
+
             $stmt = $this->db->prepare("DELETE FROM classes WHERE id = ?");
-            $stmt->execute([(int)$id]);
+            $stmt->execute([$classId]);
             Session::setFlash('success', __('deleted_success'));
         } catch (\PDOException $e) {
-            // Échec si des élèves ou des notes sont rattachés à cette classe
-            Session::setFlash('error', __('error_generic'));
+            Session::setFlash('error', __('class_delete_failed'));
         }
         header("Location: /classes");
         exit;
@@ -785,9 +823,10 @@ class ClassController
         $id = (int)($id ?: ($_GET['id'] ?? 0));
         $academicYearId = $this->academicYearService->getActiveYearId();
         
-        // Liste de toutes les classes pour le sélecteur
-        // Classes are now shared across years, no year filtering
-        $allClasses = $this->db->query("SELECT id, nom FROM classes WHERE status = 1 ORDER BY nom ASC")->fetchAll(PDO::FETCH_ASSOC);
+        // Keep the requested class in the selector even when it is inactive.
+        $stmtClasses = $this->db->prepare("SELECT id, nom FROM classes WHERE status = 1 OR id = ? ORDER BY nom ASC");
+        $stmtClasses->execute([$id]);
+        $allClasses = $stmtClasses->fetchAll(PDO::FETCH_ASSOC);
         
         $class = null;
         $teachers = [];
