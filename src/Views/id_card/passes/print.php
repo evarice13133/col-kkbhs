@@ -5,6 +5,20 @@ $previewMode = (string) ($_GET['preview'] ?? '') === '1';
 $pageMargin = $orientation === 'portrait' ? '2.5mm' : '5mm';
 $title = __('student_passes_title');
 $printTitle = $title . ' · ' . count($printCards);
+$imagePath = static function (?string $path): string {
+    $path = trim((string) $path);
+    if ($path === '') {
+        return '';
+    }
+    if (strpos($path, 'uploads/') === 0) {
+        $path = '/public/' . $path;
+    } elseif (strpos($path, '/uploads/') === 0) {
+        $path = '/public' . $path;
+    } elseif (strpos($path, 'public/') === 0) {
+        $path = '/' . $path;
+    }
+    return $path;
+};
 ?>
 <!DOCTYPE html>
 <html lang="<?= $escape($lang) ?>">
@@ -38,6 +52,8 @@ $printTitle = $title . ' · ' . count($printCards);
         .pass-class { display: flex; min-height: 0; flex: 1; align-items: center; justify-content: center; color: var(--card-text); font-size: clamp(8mm, 4vw, 16mm); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; text-align: center; word-break: break-word; }
         .pass-duration { margin: auto 0 0; padding-top: 2mm; border-top: .4mm solid var(--card-border); color: var(--card-text); font-size: clamp(3.5mm, 1.5vw, 5mm); font-weight: 800; text-align: center; }
         .pass-duration-en { display: block; margin-top: .7mm; color: var(--card-muted); font-size: .8em; font-style: italic; font-weight: 700; }
+        .pass-auth-marks { display: flex; align-items: center; justify-content: center; gap: 3mm; min-height: 9mm; }
+        .pass-auth-image { display: block; width: 18mm; height: 8mm; object-fit: contain; }
         .preview-mode { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
         .preview-mode .toolbar { display: none !important; }
         .preview-mode .pass-sheet { aspect-ratio: auto; margin: 0; padding: 18px; box-shadow: none; }
@@ -73,6 +89,7 @@ $printTitle = $title . ' · ' . count($printCards);
                 'class_id' => $classId,
                 'orientation' => $orientation,
                 'palette' => $palette,
+                'fields' => $passFields,
             ])) ?>"><?= $escape(__('back')) ?></a>
             <button type="button" onclick="window.print()"><?= $escape(__('print')) ?></button>
         </div>
@@ -86,6 +103,8 @@ $printTitle = $title . ' · ' . count($printCards);
                 $institution = $printCard['institution'];
                 $schoolName = trim((string) ($institution['school_name'] ?? '')) ?: 'NotesMaster';
                 $logoBase64 = (string) ($printCard['logo_base64'] ?? '');
+                $principalSignature = trim((string) ($institution['principal_signature'] ?? ''));
+                $schoolStamp = trim((string) ($institution['school_stamp'] ?? ''));
                 ?>
                 <div class="pass-slot">
                     <article class="pass-card" style="<?= $escape(\App\Services\AccessCardPalette::cssVariables($palette)) ?>">
@@ -103,6 +122,16 @@ $printTitle = $title . ' · ' . count($printCards);
                                 <div class="pass-document-en"><?= $escape(__('student_passes_document_en')) ?></div>
                             </div>
                             <div class="pass-class"><?= $escape((string) $class['nom']) ?></div>
+                            <?php if ((in_array('principal_signature', $passFields, true) && $principalSignature !== '') || (in_array('school_stamp', $passFields, true) && $schoolStamp !== '')): ?>
+                                <div class="pass-auth-marks">
+                                    <?php if (in_array('principal_signature', $passFields, true) && $principalSignature !== ''): ?>
+                                        <img class="pass-auth-image" src="<?= $escape($imagePath($principalSignature)) ?>" alt="<?= $escape(__('signature_label')) ?>">
+                                    <?php endif; ?>
+                                    <?php if (in_array('school_stamp', $passFields, true) && $schoolStamp !== ''): ?>
+                                        <img class="pass-auth-image" src="<?= $escape($imagePath($schoolStamp)) ?>" alt="<?= $escape(__('school_stamp_label')) ?>">
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                             <p class="pass-duration">
                                 <?= $escape(__('student_passes_duration_fr')) ?>
                                 <span class="pass-duration-en"><?= $escape(__('student_passes_duration_en')) ?></span>

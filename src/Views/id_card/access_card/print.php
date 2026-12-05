@@ -33,6 +33,8 @@ if ($email !== '') {
 }
 $contactLine = implode(' · ', $contactParts);
 $schoolLogo = trim((string) ($institution['school_logo'] ?? ''));
+$principalSignature = trim((string) ($institution['principal_signature'] ?? ''));
+$schoolStamp = trim((string) ($institution['school_stamp'] ?? ''));
 $schoolSlogan = $schoolSlogan !== '' ? $schoolSlogan : ($lang === 'en' ? 'Discipline - Work - Success' : 'Discipline - Travail - Succès');
 $level = trim((string) ($class['cycle_name'] ?? '')) ?: trim((string) ($class['teaching_type_name'] ?? ''));
 $previewMode = (string) ($_GET['preview'] ?? '') === '1';
@@ -125,6 +127,8 @@ $imagePath = static function (?string $path): string {
         .tranche-box:nth-child(2) { background: var(--card-tranche-2); }
         .tranche-box:nth-child(3) { background: var(--card-tranche-3); }
         .tranche-line { width: 70%; margin: 0 auto 1mm; border-bottom: .3mm dotted var(--card-border); }
+        .card-auth-marks { min-height: 10mm; display: flex; align-items: center; justify-content: flex-end; gap: 2mm; }
+        .card-auth-image { display: block; width: 18mm; height: 9mm; object-fit: contain; }
         .preview-mode { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
         .preview-mode .toolbar { display: none !important; }
         .preview-mode .sheet { aspect-ratio: auto; margin: 0; padding: 18px; box-shadow: none; }
@@ -255,6 +259,16 @@ $imagePath = static function (?string $path): string {
                             <div class="tranche-box"><span><?= __('access_card_installment') ?> <?= $tranche ?></span><span class="tranche-line"></span></div>
                         <?php endfor; ?>
                     </footer>
+                    <?php endif; ?>
+                    <?php if ((in_array('principal_signature', $cardFields, true) && trim($principalSignature) !== '') || (in_array('school_stamp', $cardFields, true) && trim($schoolStamp) !== '')): ?>
+                        <footer class="card-auth-marks">
+                            <?php if (in_array('principal_signature', $cardFields, true) && trim($principalSignature) !== ''): ?>
+                                <img class="card-auth-image" src="<?= htmlspecialchars($imagePath($principalSignature), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('signature_label'), ENT_QUOTES, 'UTF-8') ?>">
+                            <?php endif; ?>
+                            <?php if (in_array('school_stamp', $cardFields, true) && trim($schoolStamp) !== ''): ?>
+                                <img class="card-auth-image" src="<?= htmlspecialchars($imagePath($schoolStamp), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
+                            <?php endif; ?>
+                        </footer>
                     <?php endif; ?>
                 </article>
                 </div>

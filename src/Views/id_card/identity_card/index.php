@@ -20,6 +20,8 @@ $cardFieldLabels = [
     'matricule' => __('matricule'),
     'school_year' => __('access_card_school_year'),
     'qr_code' => __('identity_card_qr_code'),
+    'principal_signature' => __('signature_label'),
+    'school_stamp' => __('school_stamp_label'),
 ];
 $cardFieldKeys = array_keys($cardFieldLabels);
 $paletteKeys = array_keys($paletteLabels);

@@ -9,6 +9,10 @@ $paletteLabels = [
     'text' => __('access_card_palette_text'),
     'muted' => __('access_card_palette_muted'),
 ];
+$passFieldLabels = [
+    'principal_signature' => __('signature_label'),
+    'school_stamp' => __('school_stamp_label'),
+];
 $hasFilter = $sectionId > 0 || $cycleId > 0 || $classId > 0;
 ob_start();
 ?>
@@ -95,6 +99,17 @@ ob_start();
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="orientation" id="pass_orientation_<?= $printOrientation ?>" value="<?= $printOrientation ?>" <?= $orientation === $printOrientation ? 'checked' : '' ?>>
                                     <label class="form-check-label" for="pass_orientation_<?= $printOrientation ?>"><?= htmlspecialchars(__('access_card_orientation_' . $printOrientation), ENT_QUOTES, 'UTF-8') ?></label>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
+                    <fieldset class="col-12">
+                        <legend class="form-label fw-semibold mb-2"><?= htmlspecialchars(__('digital_stamp_signature'), ENT_QUOTES, 'UTF-8') ?></legend>
+                        <div class="d-flex flex-wrap gap-3">
+                            <?php foreach ($passFieldLabels as $fieldKey => $fieldLabel): ?>
+                                <div class="form-check">
+                                    <input class="form-check-input pass-mark-field" type="checkbox" name="fields[]" value="<?= htmlspecialchars($fieldKey, ENT_QUOTES, 'UTF-8') ?>" id="pass_field_<?= htmlspecialchars($fieldKey, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($fieldKey, $passFields, true) ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="pass_field_<?= htmlspecialchars($fieldKey, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($fieldLabel, ENT_QUOTES, 'UTF-8') ?></label>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -256,6 +271,7 @@ ob_start();
 
     for (const input of colorInputs) input.addEventListener('input', updatePreview);
     printForm.querySelectorAll('[name="orientation"]').forEach((input) => input.addEventListener('change', updatePreview));
+    printForm.querySelectorAll('.pass-mark-field').forEach((input) => input.addEventListener('change', updatePreview));
     document.getElementById('resetPassPalette')?.addEventListener('click', () => {
         for (const input of colorInputs) input.value = input.dataset.default;
         showPaletteStatus('');
