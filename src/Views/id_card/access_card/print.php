@@ -105,8 +105,13 @@ $imagePath = static function (?string $path): string {
         .title-section { margin-bottom: .2mm; text-align: center; line-height: 1.15; }
         .title-fr { color: var(--card-accent); font-size: 4mm; font-weight: 700; }
         .title-en { color: var(--card-muted); font-size: 2.6mm; font-style: italic; }
-        .body-section { min-height: 0; flex: 1; display: flex; justify-content: space-between; gap: 3mm; }
-        .info-col { min-width: 0; flex: 1; display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); align-content: space-between; column-gap: 4mm; row-gap: 1.5mm; }
+        .body-section { position: relative; isolation: isolate; min-height: 0; flex: 1; display: flex; justify-content: space-between; gap: 3mm; }
+        .card-stamp-watermark { position: absolute; z-index: 0; top: 50%; left: 50%; width: 22mm; height: 22mm; transform: translate(-50%, -50%); object-fit: contain; opacity: .24; mix-blend-mode: multiply; pointer-events: none; }
+        /* Compensate for the portrait card's .69 scale to retain a 22mm rendered watermark. */
+        .sheet-portrait .card-stamp-watermark { width: 32mm; height: 32mm; }
+        .info-col { position: relative; z-index: 1; isolation: isolate; min-width: 0; flex: 1; display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); align-content: space-between; column-gap: 4mm; row-gap: 1.5mm; }
+        .student-signature-background { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: .32; mix-blend-mode: multiply; pointer-events: none; }
+        .info-col > :not(.student-signature-background) { position: relative; z-index: 1; }
         .form-row { min-width: 0; display: flex; align-items: baseline; gap: 1.5mm; color: var(--card-text); font-size: 12px; }
         .form-label { flex: 0 0 auto; color: var(--card-text); font-weight: 700; }
         .form-value { min-width: 0; flex: 1; overflow: hidden; border-bottom: .35mm dotted var(--card-border); color: var(--card-text); font-size: inherit; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -116,7 +121,7 @@ $imagePath = static function (?string $path): string {
         .matricule-row .form-label { white-space: nowrap; }
         .split-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 1.5mm; }
         .split-row .form-label { font-size: 12px; }
-        .photo-col { width: 31mm; min-height: 0; align-self: stretch; display: grid; grid-template-rows: minmax(0, 4fr) minmax(0, 1fr); overflow: hidden; border: .35mm solid var(--card-border); }
+        .photo-col { position: relative; z-index: 1; width: 31mm; min-height: 0; align-self: stretch; display: grid; grid-template-rows: minmax(0, 4fr) minmax(0, 1fr); overflow: hidden; border: .35mm solid var(--card-border); }
         .photo-box { min-height: 0; display: grid; place-items: center; overflow: hidden; border-bottom: .35mm solid var(--card-border); background: #ffffff30; color: var(--card-muted); font-size: 2.5mm; }
         .student-photo { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; image-rendering: auto; }
         .photo-class { min-width: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center; gap: .5mm; padding: .3mm; font-size: 2.5mm; text-align: center; }
@@ -127,8 +132,6 @@ $imagePath = static function (?string $path): string {
         .tranche-box:nth-child(2) { background: var(--card-tranche-2); }
         .tranche-box:nth-child(3) { background: var(--card-tranche-3); }
         .tranche-line { width: 70%; margin: 0 auto 1mm; border-bottom: .3mm dotted var(--card-border); }
-        .card-auth-marks { min-height: 10mm; display: flex; align-items: center; justify-content: flex-end; gap: 2mm; }
-        .card-auth-image { display: block; width: 18mm; height: 9mm; object-fit: contain; }
         .preview-mode { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
         .preview-mode .toolbar { display: none !important; }
         .preview-mode .sheet { aspect-ratio: auto; margin: 0; padding: 18px; box-shadow: none; }
@@ -220,7 +223,13 @@ $imagePath = static function (?string $path): string {
                     </div>
 
                     <div class="body-section">
+                        <?php if (in_array('school_stamp', $cardFields, true) && trim($schoolStamp) !== ''): ?>
+                            <img class="card-stamp-watermark" src="<?= htmlspecialchars($imagePath($schoolStamp), ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+                        <?php endif; ?>
                         <div class="info-col">
+                            <?php if (in_array('principal_signature', $cardFields, true) && trim($principalSignature) !== ''): ?>
+                                <img class="student-signature-background" src="<?= htmlspecialchars($imagePath($principalSignature), ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+                            <?php endif; ?>
                             <?php if (in_array('school_year', $cardFields, true)): ?>
                                 <div class="form-row year-row"><span class="form-label"><?= __('access_card_school_year') ?> :</span><span class="form-value"><?= htmlspecialchars((string) $activeYear['nom'], ENT_QUOTES, 'UTF-8') ?></span></div>
                             <?php endif; ?>
@@ -259,16 +268,6 @@ $imagePath = static function (?string $path): string {
                             <div class="tranche-box"><span><?= __('access_card_installment') ?> <?= $tranche ?></span><span class="tranche-line"></span></div>
                         <?php endfor; ?>
                     </footer>
-                    <?php endif; ?>
-                    <?php if ((in_array('principal_signature', $cardFields, true) && trim($principalSignature) !== '') || (in_array('school_stamp', $cardFields, true) && trim($schoolStamp) !== '')): ?>
-                        <footer class="card-auth-marks">
-                            <?php if (in_array('principal_signature', $cardFields, true) && trim($principalSignature) !== ''): ?>
-                                <img class="card-auth-image" src="<?= htmlspecialchars($imagePath($principalSignature), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('signature_label'), ENT_QUOTES, 'UTF-8') ?>">
-                            <?php endif; ?>
-                            <?php if (in_array('school_stamp', $cardFields, true) && trim($schoolStamp) !== ''): ?>
-                                <img class="card-auth-image" src="<?= htmlspecialchars($imagePath($schoolStamp), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
-                            <?php endif; ?>
-                        </footer>
                     <?php endif; ?>
                 </article>
                 </div>
