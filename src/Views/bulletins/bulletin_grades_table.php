@@ -105,10 +105,12 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
                     ?>
                     <tr>
                         <td class="report-card-subject">
-                            <?= htmlspecialchars((string) $row['subject']) ?>
-                            <?php if (!empty($showTeacherNamesOnBulletins) && trim((string) ($row['teacher'] ?? '')) !== ''): ?>
-                                <span class="report-card-teacher"><?= htmlspecialchars((string) $row['teacher']) ?></span>
-                            <?php endif; ?>
+                            <div class="report-card-subject-content">
+                                <span class="report-card-subject-name"><?= htmlspecialchars((string) $row['subject']) ?></span>
+                                <?php if (!empty($showTeacherNamesOnBulletins) && trim((string) ($row['teacher'] ?? '')) !== ''): ?>
+                                    <span class="report-card-teacher"><?= htmlspecialchars((string) $row['teacher']) ?></span>
+                                <?php endif; ?>
+                            </div>
                         </td>
                         <td class="report-card-competence"><?= htmlspecialchars((string) ($row['competence'] ?? '')) ?></td>
                         <?php if ($showEvaluationTests): ?>
