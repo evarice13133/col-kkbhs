@@ -73,6 +73,13 @@ ob_start();
                     </a>
                 </div>
             </form>
+            <div class="honors-palette-host">
+                <?php
+                $honorPaletteContext = true;
+                include __DIR__ . '/../bulletins/bulletin_palette.php';
+                unset($honorPaletteContext);
+                ?>
+            </div>
         </div>
     </div>
 
@@ -396,6 +403,60 @@ ob_start();
             border-radius: 24px;
             padding: 1rem !important;
         }
+    }
+
+    <?php include __DIR__ . '/../bulletins/bulletin_palette_styles.php'; ?>
+
+    .honors-palette-host {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 0.5rem;
+    }
+
+    html.has-bulletin-palette .module-bureau-flow {
+        color: var(--bulletin-text) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .filter-island,
+    html.has-bulletin-palette .module-bureau-flow .modern-card,
+    html.has-bulletin-palette .module-bureau-flow .mb-empty-state,
+    html.has-bulletin-palette .module-bureau-flow .hover-elevate {
+        border-color: var(--bulletin-border) !important;
+        background: var(--bulletin-background) !important;
+        color: var(--bulletin-text) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .flow-step-number {
+        background: var(--bulletin-group) !important;
+        color: var(--bulletin-header-text) !important;
+        box-shadow: none !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .btn-primary {
+        border-color: var(--bulletin-border) !important;
+        background: var(--bulletin-primary) !important;
+        color: var(--bulletin-header-text) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .pv-btn-palette {
+        background: var(--bulletin-primary) !important;
+        color: var(--bulletin-header-text) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .option-card-wrap input:checked + .card {
+        border-color: var(--bulletin-border) !important;
+        background: var(--bulletin-highlight) !important;
+        color: var(--bulletin-text) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .text-primary,
+    html.has-bulletin-palette .module-bureau-flow .flow-step > h5 {
+        color: var(--bulletin-accent) !important;
+    }
+    html.has-bulletin-palette .module-bureau-flow .flow-step > h5 {
+        text-decoration: underline;
+        text-decoration-color: var(--bulletin-underline);
+        text-underline-offset: 4px;
+    }
+    html.has-bulletin-palette .module-bureau-flow .search-pill,
+    html.has-bulletin-palette .module-bureau-flow .form-select {
+        border-color: var(--bulletin-border) !important;
+        background-color: var(--bulletin-background) !important;
+        color: var(--bulletin-text) !important;
     }
 </style>
 

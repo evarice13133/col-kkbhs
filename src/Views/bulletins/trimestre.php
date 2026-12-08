@@ -136,6 +136,7 @@ if (isset($styleOnly)) {
     </head>
 
     <body class="<?= (($_GET['show_competences'] ?? '1') === '0') ? 'competences-hidden' : '' ?>">
+        <?php if (empty($isPdf)) include __DIR__ . '/bulletin_loading.php'; ?>
         <!-- BARRE D'OUTILS (Non visible à l'impression) -->
         <div class="pv-toolbar">
             <div class="pv-toolbar-title">

@@ -102,6 +102,7 @@
 </head>
 
 <body class="<?= (($_GET['show_competences'] ?? '1') === '0') ? 'competences-hidden' : '' ?>">
+    <?php if (empty($isPdf)) include __DIR__ . '/bulletin_loading.php'; ?>
     <?php if (empty($isPdf)): ?>
         <!-- BARRE D'OUTILS (Non visible à l'impression) -->
         <div class="pv-toolbar">

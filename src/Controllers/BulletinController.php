@@ -13,6 +13,13 @@ class BulletinController
     protected $db;
     protected $cache = [];
     private ?bool $departmentTeachingFormColumnExists = null;
+    private array $honorRollSettingsByTeachingType = [];
+    private array $englishSectionCache = [];
+    private array $classSubjectsCache = [];
+    private array $subjectsWithGradesCache = [];
+    private array $rankingSubjectsCache = [];
+    private array $studentsByClassCache = [];
+    private array $accessibleClassCache = [];
 
     private const DEFAULT_SEQUENCES = [
         ['code' => 'SEQ1', 'label' => 'Trimestre 1 - Sequence 1', 'trimestre' => 1, 'position' => 1],
@@ -1151,12 +1158,14 @@ class BulletinController
     protected function computeTrimesterRanking(int $classId, array $termSequences, int $academicYearId, bool $withNames = false)
     {
         // Pour la section anglophone, on utilise uniquement les matières avec des notes saisies
-        if ($this->isEnglishSection($classId)) {
-            $sequenceLabels = array_column($termSequences, 'label');
-            $subjects = $this->getSubjectsWithGrades($classId, $sequenceLabels, $academicYearId);
-        } else {
-            $subjects = $this->getClassSubjects($classId, $academicYearId);
-        }
+        $englishSection = $this->isEnglishSection($classId);
+        $sequenceLabels = array_column($termSequences, 'label');
+        $subjects = $this->getRankingSubjects(
+            $classId,
+            $academicYearId,
+            $englishSection,
+            $sequenceLabels
+        );
         $subjectMap = [];
         foreach ($subjects as $subject) {
             $subjectMap[(int) $subject['id']] = (float) $subject['coefficient'];
@@ -1217,17 +1226,19 @@ class BulletinController
     protected function computeAnnualRanking(int $classId, array $termSequencesByTerm, int $academicYearId, bool $withNames = false)
     {
         // Pour la section anglophone, on utilise uniquement les matières avec des notes saisies
-        if ($this->isEnglishSection($classId)) {
-            $allSequenceLabels = [];
-            foreach ([1, 2, 3] as $term) {
-                foreach ($termSequencesByTerm[$term] ?? [] as $sequence) {
-                    $allSequenceLabels[] = $sequence['label'];
-                }
+        $englishSection = $this->isEnglishSection($classId);
+        $allSequenceLabels = [];
+        foreach ([1, 2, 3] as $term) {
+            foreach ($termSequencesByTerm[$term] ?? [] as $sequence) {
+                $allSequenceLabels[] = $sequence['label'];
             }
-            $subjects = $this->getSubjectsWithGrades($classId, $allSequenceLabels, $academicYearId);
-        } else {
-            $subjects = $this->getClassSubjects($classId, $academicYearId);
         }
+        $subjects = $this->getRankingSubjects(
+            $classId,
+            $academicYearId,
+            $englishSection,
+            $allSequenceLabels
+        );
         $subjectMap = [];
         foreach ($subjects as $subject) {
             $subjectMap[(int) $subject['id']] = (float) $subject['coefficient'];
@@ -1298,6 +1309,49 @@ class BulletinController
         }
 
         return $this->finalizeRanking($averages, $records ?: $students, $withNames);
+    }
+
+    protected function getRankingSubjects(int $classId, int $academicYearId, bool $englishSection, array $periodLabels): array
+    {
+        $cacheKey = implode(':', [
+            $classId,
+            $academicYearId,
+            $englishSection ? implode("\0", $periodLabels) : 'all',
+        ]);
+        if (array_key_exists($cacheKey, $this->rankingSubjectsCache)) {
+            return $this->rankingSubjectsCache[$cacheKey];
+        }
+
+        $sql = "SELECT DISTINCT s.id, s.coefficient
+                FROM subject_classes sc
+                JOIN subjects s ON s.id = sc.subject_id
+                WHERE sc.class_id = ? AND sc.academic_year_id = ? AND s.status = 1";
+        $params = [$classId, $academicYearId];
+
+        if ($englishSection) {
+            if (empty($periodLabels)) {
+                $this->rankingSubjectsCache[$cacheKey] = [];
+                return [];
+            }
+
+            $placeholders = implode(', ', array_fill(0, count($periodLabels), '?'));
+            $sql .= " AND EXISTS (
+                          SELECT 1
+                          FROM grades g
+                          JOIN students st ON st.id = g.student_id
+                          WHERE g.subject_id = s.id
+                            AND st.class_id = sc.class_id
+                            AND st.is_withdrawn = 0
+                            AND g.periode IN ($placeholders)
+                            AND g.academic_year_id = ?
+                      )";
+            $params = array_merge($params, $periodLabels, [$academicYearId]);
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $this->rankingSubjectsCache[$cacheKey] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->rankingSubjectsCache[$cacheKey];
     }
 
     protected function finalizeRanking(array $averages, array $nameSource = [], bool $withNames = false)
@@ -1397,9 +1451,15 @@ class BulletinController
         if ($academicYearId <= 0) {
             $academicYearId = (int) ($this->getActiveAcademicYear()['id'] ?? 0);
         }
+        $cacheKey = $classId . ':' . $academicYearId . ':' . $teachingTypeId;
+        if (array_key_exists($cacheKey, $this->studentsByClassCache)) {
+            return $this->studentsByClassCache[$cacheKey];
+        }
+
         $stmt = $this->db->prepare("SELECT st.*, c.nom AS class_nom, d.nom AS department_nom FROM students st JOIN classes c ON c.id = st.class_id LEFT JOIN departments d ON d.id = c.department_id WHERE st.class_id = ? AND st.academic_year_id = ? AND st.status = 'Inscrit' AND st.is_withdrawn = 0 AND st.actif = 1 ORDER BY st.nom ASC, st.prenom ASC");
         $stmt->execute([$classId, $academicYearId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $this->studentsByClassCache[$cacheKey] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->studentsByClassCache[$cacheKey];
     }
 
     protected function getAccessibleStudent(int $studentId, ?int $teachingTypeId = null)
@@ -1531,17 +1591,23 @@ class BulletinController
         $stmt->execute([$classId]);
         $class = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        $settingsStore = new SettingsStore(
-            $this->db,
-            $class ? $this->getTeachingTypeIdForClass($classId) : null
-        );
-        $defaultThreshold = (float) $settingsStore->get('honor_roll_default_threshold', '12');
+        $teachingTypeId = (int) ($class['teaching_type_id'] ?? 0);
+        $settingsStoreKey = $teachingTypeId > 0 ? $teachingTypeId : 0;
+        if (!array_key_exists($settingsStoreKey, $this->honorRollSettingsByTeachingType)) {
+            $settingsStore = new SettingsStore(
+                $this->db,
+                $settingsStoreKey > 0 ? $settingsStoreKey : null
+            );
+            $this->honorRollSettingsByTeachingType[$settingsStoreKey] = $settingsStore->all();
+        }
+        $settings = $this->honorRollSettingsByTeachingType[$settingsStoreKey];
+        $defaultThreshold = (float) ($settings['honor_roll_default_threshold'] ?? '12');
 
         if (!$class) {
             return $defaultThreshold;
         }
 
-        $classThreshold = trim((string) $settingsStore->get('honor_roll_threshold_class_' . $classId, ''));
+        $classThreshold = trim((string) ($settings['honor_roll_threshold_class_' . $classId] ?? ''));
         if ($classThreshold !== '') {
             return (float) $classThreshold;
         }
@@ -1550,14 +1616,14 @@ class BulletinController
         $cycleId = (int) ($class['cycle_id'] ?? 0);
 
         if ($sectionId > 0) {
-            $sectionThreshold = trim((string) $settingsStore->get('honor_roll_threshold_section_' . $sectionId, ''));
+            $sectionThreshold = trim((string) ($settings['honor_roll_threshold_section_' . $sectionId] ?? ''));
             if ($sectionThreshold !== '') {
                 return (float) $sectionThreshold;
             }
         }
 
         if ($cycleId > 0) {
-            $cycleThreshold = trim((string) $settingsStore->get('honor_roll_threshold_cycle_' . $cycleId, ''));
+            $cycleThreshold = trim((string) ($settings['honor_roll_threshold_cycle_' . $cycleId] ?? ''));
             if ($cycleThreshold !== '') {
                 return (float) $cycleThreshold;
             }
@@ -1596,6 +1662,10 @@ class BulletinController
      */
     protected function isEnglishSection(int $classId): bool
     {
+        if (array_key_exists($classId, $this->englishSectionCache)) {
+            return $this->englishSectionCache[$classId];
+        }
+
         $stmt = $this->db->prepare("
             SELECT s.nom
             FROM sections s
@@ -1605,13 +1675,19 @@ class BulletinController
         $stmt->execute([$classId]);
         $sectionName = (string) $stmt->fetchColumn();
 
-        return stripos($sectionName, 'Anglophone') !== false || stripos($sectionName, 'English') !== false;
+        $this->englishSectionCache[$classId] = stripos($sectionName, 'Anglophone') !== false || stripos($sectionName, 'English') !== false;
+        return $this->englishSectionCache[$classId];
     }
 
     protected function canAccessClass(int $classId, ?int $requestedTeachingTypeId = null): bool
     {
         if ($classId <= 0) {
             return false;
+        }
+
+        $cacheKey = $classId . ':' . ($requestedTeachingTypeId === null ? 'null' : $requestedTeachingTypeId);
+        if (array_key_exists($cacheKey, $this->accessibleClassCache)) {
+            return $this->accessibleClassCache[$cacheKey];
         }
 
         // 1. Vérifier si la classe appartient à un type d'enseignement actif et des entités actives
@@ -1632,29 +1708,38 @@ class BulletinController
         $classData = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$classData) {
+            $this->accessibleClassCache[$cacheKey] = false;
             return false;
         }
 
         // 2. Si un type d'enseignement spécifique est exigé dans la requête, vérifier la concordance
         if ($requestedTeachingTypeId !== null && $requestedTeachingTypeId > 0) {
             if ((int) ($classData['teaching_type_id'] ?? 0) !== $requestedTeachingTypeId) {
+                $this->accessibleClassCache[$cacheKey] = false;
                 return false;
             }
         }
 
         // 3. Vérification des permissions par rôle / affectation enseignant
         if (PermissionManager::hasPermission('manage_bulletins') || in_array(Session::get('user_role'), ['superadmin', 'admin'], true)) {
+            $this->accessibleClassCache[$cacheKey] = true;
             return true;
         }
 
         $academicYearId = (int) ($this->getActiveAcademicYear()['id'] ?? 0);
         $stmtTa = $this->db->prepare("SELECT 1 FROM teacher_assignments WHERE user_id = ? AND class_id = ? AND academic_year_id = ?");
         $stmtTa->execute([(int) Session::get('user_id'), $classId, $academicYearId]);
-        return (bool) $stmtTa->fetchColumn();
+        $this->accessibleClassCache[$cacheKey] = (bool) $stmtTa->fetchColumn();
+        return $this->accessibleClassCache[$cacheKey];
     }
 
     protected function getClassSubjects(int $classId, int $academicYearId)
     {
+        $cacheKey = $classId . ':' . $academicYearId;
+        if (array_key_exists($cacheKey, $this->classSubjectsCache)) {
+            return $this->classSubjectsCache[$cacheKey];
+        }
+
         // Les affectations matière-classe constituent la source autoritative pour les PV.
         // Les anciens filtres sur section/forme/type pouvaient exclure des matières déjà
         // affectées à la classe lors d'une restauration ou d'une migration.
@@ -1674,7 +1759,8 @@ class BulletinController
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$classId, $academicYearId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $this->classSubjectsCache[$cacheKey] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->classSubjectsCache[$cacheKey];
     }
 
     /**
@@ -1685,6 +1771,11 @@ class BulletinController
     {
         if (empty($periodLabels)) {
             return [];
+        }
+
+        $cacheKey = $classId . ':' . $academicYearId . ':' . implode("\0", $periodLabels);
+        if (array_key_exists($cacheKey, $this->subjectsWithGradesCache)) {
+            return $this->subjectsWithGradesCache[$cacheKey];
         }
 
         $placeholders = implode(', ', array_fill(0, count($periodLabels), '?'));
@@ -1710,7 +1801,8 @@ class BulletinController
         $params = array_merge([$classId, $academicYearId], $periodLabels, [$academicYearId]);
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $this->subjectsWithGradesCache[$cacheKey] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $this->subjectsWithGradesCache[$cacheKey];
     }
 
     private function departmentTeachingFormIdExpression(): string
