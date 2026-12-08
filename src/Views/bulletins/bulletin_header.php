@@ -603,9 +603,53 @@ if (isset($styleOnly)) {
     .pv-btn-competences { background: #6f42c1; color: white; margin-right: 5px; }
     .pv-btn-back { background: rgba(255,255,255,0.15); color: white; margin-right: 5px; }
     .pv-btn-download { display: none !important; }
+    .pv-palette { position: relative; display: inline-block; vertical-align: middle; font-family: Arial, Helvetica, sans-serif; }
+    .pv-btn-palette { list-style: none; background: #6c757d; color: #fff; }
+    .pv-btn-palette::-webkit-details-marker { display: none; }
+    .pv-palette-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 300;
+        width: min(620px, calc(100vw - 24px));
+        max-height: min(75vh, 680px);
+        overflow: auto;
+        padding: 16px;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        background: #fff;
+        color: #212529;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, .24);
+        text-align: left;
+        white-space: normal;
+    }
+    .pv-palette-panel h2 { color: #212529; }
+    .pv-palette-panel p { color: #6c757d; }
+    .pv-palette-panel button, .pv-palette-panel input, .pv-palette-panel select { font: inherit; }
+    .pv-palette-colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .pv-palette-color { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; font-size: 12px; font-weight: 600; }
+    .pv-palette-color input { grid-column: 1; width: 42px; height: 30px; padding: 2px; border: 1px solid #ced4da; border-radius: 5px; background: #fff; }
+    .pv-palette-color output { grid-column: 2; grid-row: 2; font: 11px monospace; color: #495057; }
+    .pv-palette-saved { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 10px; margin-top: 16px; }
+    .pv-palette-saved label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+    .pv-palette-saved input, .pv-palette-saved select { min-width: 0; width: 100%; padding: 6px 8px; border: 1px solid #ced4da; border-radius: 5px; background: #fff; color: #212529; font-size: 12px; }
+    .pv-palette-actions { display: flex; gap: 6px; }
+    .pv-palette-panel button { padding: 6px 9px; border: 1px solid #adb5bd; border-radius: 5px; background: #fff; color: #212529; font-size: 12px; cursor: pointer; }
+    .pv-palette-panel .pv-palette-save { border-color: #0d6efd; background: #0d6efd; color: #fff; }
+    .pv-palette-panel .pv-palette-delete { border-color: #dc3545; color: #dc3545; }
+    .pv-palette-panel button:disabled { opacity: .5; cursor: not-allowed; }
+    .pv-palette-hint { margin: 10px 0 0; font-size: 11px; }
+    .pv-palette-status { min-height: 1.25em; margin-top: 5px; font-size: 12px; }
+    .pv-palette-status.is-error { color: #dc3545; }
+    .pv-palette-status.is-success { color: #198754; }
     @media screen and (max-width: 600px) {
     .pv-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
     .pv-btn { width: 100%; text-align: center; margin: 2px 0 !important; }
+    .pv-palette { width: 100%; }
+    .pv-palette-panel { right: 0; width: min(620px, calc(100vw - 24px)); }
+    .pv-palette-colors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pv-palette-saved { grid-template-columns: 1fr; }
+    .pv-palette-actions button { flex: 1; }
     .bulletin-sheet { overflow-x: hidden; }
     .grades-table { table-layout: auto; word-wrap: break-word; }
     .grades-table th, .grades-table td { word-wrap: break-word; overflow-wrap: break-word; }
@@ -865,6 +909,85 @@ if (isset($styleOnly)) {
     }
     @media print {
         #pdf-guidance-modal { display: none !important; }
+    }
+    :root {
+        --bulletin-primary: #14347a;
+        --bulletin-group: #193f8f;
+        --bulletin-border: #14347a;
+        --bulletin-background: #ffffff;
+        --bulletin-text: #000000;
+        --bulletin-header-text: #ffffff;
+        --bulletin-accent: #0057b8;
+        --bulletin-highlight: #d9e8fb;
+        --bulletin-underline: #14347a;
+        --bulletin-header-separator: #ffffff;
+        --bulletin-footer-text: #dfeeff;
+    }
+    .bulletin-wrapper {
+        border-color: var(--bulletin-border) !important;
+        background-color: var(--bulletin-background) !important;
+        color: var(--bulletin-text) !important;
+    }
+    .bulletin-wrapper .bulletin-sheet { background-color: var(--bulletin-background) !important; color: var(--bulletin-text) !important; }
+    .bulletin-wrapper table,
+    .bulletin-wrapper th,
+    .bulletin-wrapper td,
+    .bulletin-wrapper .student-photo-container,
+    .bulletin-wrapper .student-identity-grid,
+    .bulletin-wrapper .student-identity-item,
+    .bulletin-wrapper .department-banner::before,
+    .bulletin-wrapper .department-banner::after { border-color: var(--bulletin-border) !important; }
+    .bulletin-wrapper .report-card-header-table th { border-color: var(--bulletin-header-separator) !important; }
+    .bulletin-wrapper .report-card-main-table,
+    .bulletin-wrapper .report-card-top-grid,
+    .bulletin-wrapper .report-card-statistics-grid,
+    .bulletin-wrapper .report-card-footer-table,
+    .bulletin-wrapper .report-card-lower-grid table,
+    .bulletin-wrapper .report-card-decision-table,
+    .bulletin-wrapper .bulletin-statistics table { border-color: var(--bulletin-border) !important; }
+    .bulletin-wrapper .report-card-header-table thead th,
+    .bulletin-wrapper .report-card-main-table thead th,
+    .bulletin-wrapper .grades-table th,
+    .bulletin-wrapper .report-card-grand-total th,
+    .bulletin-wrapper .report-card-grand-total td,
+    .bulletin-wrapper .report-card-footer-table th,
+    .bulletin-wrapper .report-card-lower-grid th,
+    .bulletin-wrapper .report-card-decision-table th,
+    .bulletin-wrapper .bulletin-statistics .statistics-head,
+    .bulletin-wrapper .bulletin-footer {
+        background-color: var(--bulletin-primary) !important;
+        color: var(--bulletin-header-text) !important;
+    }
+    .bulletin-wrapper .report-card-group-header th { background-color: var(--bulletin-group) !important; }
+    .bulletin-wrapper .report-card-subtotal td,
+    .bulletin-wrapper .subject-group { background-color: var(--bulletin-highlight) !important; }
+    .bulletin-wrapper .report-card-subtotal td,
+    .bulletin-wrapper .department-banner,
+    .bulletin-wrapper .department-name,
+    .bulletin-wrapper .report-card-legend,
+    .bulletin-wrapper .report-card-kpi,
+    .bulletin-wrapper .bulletin-statistics .statistics-acquisition-result { color: var(--bulletin-primary) !important; }
+    .bulletin-wrapper .school-name-display,
+    .bulletin-wrapper .header-side-content .republic-line,
+    .bulletin-wrapper .header-contact-label,
+    .bulletin-wrapper .student-identity-value,
+    .bulletin-wrapper .student-name-value { color: var(--bulletin-accent) !important; }
+    .bulletin-wrapper .student-identity-label,
+    .bulletin-wrapper .report-card-main-table tbody tr:not(.report-card-subtotal):not(.report-card-grand-total):not(.report-card-group-header) td,
+    .bulletin-wrapper .report-card-top-grid td,
+    .bulletin-wrapper .report-card-statistics-grid td,
+    .bulletin-wrapper .report-card-lower-grid td,
+    .bulletin-wrapper .report-card-decision-table td,
+    .bulletin-wrapper .report-card-footer-table td,
+    .bulletin-wrapper .bulletin-statistics td,
+    .bulletin-wrapper .report-card-teacher { color: var(--bulletin-text) !important; }
+    .bulletin-wrapper .bulletin-footer,
+    .bulletin-wrapper .bulletin-footer .bulletin-name,
+    .bulletin-wrapper .bulletin-footer .bulletin-copyright { color: var(--bulletin-footer-text) !important; }
+    .bulletin-wrapper .student-identity-value,
+    .bulletin-wrapper .student-name-value {
+        border-bottom-color: var(--bulletin-underline) !important;
+        text-decoration-color: var(--bulletin-underline) !important;
     }
     <?php
     return;
