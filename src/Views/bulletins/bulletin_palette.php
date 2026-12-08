@@ -1,38 +1,45 @@
-<details class="pv-palette">
-    <summary class="pv-btn pv-btn-palette"><?= htmlspecialchars(__('bulletin_palette_button'), ENT_QUOTES, 'UTF-8') ?></summary>
+<?php
+$paletteIsHonors = !empty($honorPaletteContext);
+$paletteButtonLabel = $paletteIsHonors ? __('honor_palette_button') : __('bulletin_palette_button');
+$paletteTitle = $paletteIsHonors ? __('honor_palette_title') : __('bulletin_palette_title');
+$paletteDescription = $paletteIsHonors ? __('honor_palette_description') : __('bulletin_palette_description');
+$paletteAppliedMessage = $paletteIsHonors ? __('honor_palette_applied') : __('bulletin_palette_applied');
+$paletteSavedMessage = $paletteIsHonors ? __('honor_palette_saved') : __('bulletin_palette_saved');
+$paletteDeletedMessage = $paletteIsHonors ? __('honor_palette_deleted') : __('bulletin_palette_deleted');
+$bulletinPaletteLabels = [
+    'primary' => __('bulletin_palette_primary'),
+    'group' => __('bulletin_palette_group'),
+    'border' => __('bulletin_palette_border'),
+    'background' => __('bulletin_palette_background'),
+    'text' => __('bulletin_palette_text'),
+    'headerText' => __('bulletin_palette_header_text'),
+    'accent' => __('bulletin_palette_accent'),
+    'highlight' => __('bulletin_palette_highlight'),
+    'underline' => __('bulletin_palette_underline'),
+];
+$bulletinPaletteDefaults = [
+    'primary' => '#14347A',
+    'group' => '#193F8F',
+    'border' => '#14347A',
+    'background' => '#FFFFFF',
+    'text' => '#000000',
+    'headerText' => '#FFFFFF',
+    'accent' => '#0057B8',
+    'highlight' => '#D9E8FB',
+    'underline' => '#14347A',
+];
+?>
+<details class="pv-palette" data-palette-context="<?= $paletteIsHonors ? 'honors' : 'bulletin' ?>">
+    <summary class="pv-btn pv-btn-palette"><?= htmlspecialchars($paletteButtonLabel, ENT_QUOTES, 'UTF-8') ?></summary>
     <div class="pv-palette-panel">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
             <div>
-                <h2 class="h6 mb-1"><?= htmlspecialchars(__('bulletin_palette_title'), ENT_QUOTES, 'UTF-8') ?></h2>
-                <p class="small mb-0"><?= htmlspecialchars(__('bulletin_palette_description'), ENT_QUOTES, 'UTF-8') ?></p>
+                <h2 class="h6 mb-1"><?= htmlspecialchars($paletteTitle, ENT_QUOTES, 'UTF-8') ?></h2>
+                <p class="small mb-0"><?= htmlspecialchars($paletteDescription, ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <button type="button" class="pv-palette-reset"><?= htmlspecialchars(__('bulletin_palette_reset'), ENT_QUOTES, 'UTF-8') ?></button>
         </div>
         <div class="pv-palette-colors">
-            <?php
-            $bulletinPaletteLabels = [
-                'primary' => __('bulletin_palette_primary'),
-                'group' => __('bulletin_palette_group'),
-                'border' => __('bulletin_palette_border'),
-                'background' => __('bulletin_palette_background'),
-                'text' => __('bulletin_palette_text'),
-                'headerText' => __('bulletin_palette_header_text'),
-                'accent' => __('bulletin_palette_accent'),
-                'highlight' => __('bulletin_palette_highlight'),
-                'underline' => __('bulletin_palette_underline'),
-            ];
-            $bulletinPaletteDefaults = [
-                'primary' => '#14347A',
-                'group' => '#193F8F',
-                'border' => '#14347A',
-                'background' => '#FFFFFF',
-                'text' => '#000000',
-                'headerText' => '#FFFFFF',
-                'accent' => '#0057B8',
-                'highlight' => '#D9E8FB',
-                'underline' => '#14347A',
-            ];
-            ?>
             <?php foreach ($bulletinPaletteLabels as $key => $label): ?>
                 <label class="pv-palette-color">
                     <span><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></span>
@@ -78,6 +85,7 @@
     const savePaletteButton = palettePanel.querySelector('.pv-palette-save');
     const deletePaletteButton = palettePanel.querySelector('.pv-palette-delete');
     const paletteStatus = palettePanel.querySelector('.pv-palette-status');
+    const paletteIsHonors = palettePanel.closest('.pv-palette').dataset.paletteContext === 'honors';
     let savedPalettes = [];
 
     const showPaletteStatus = (message, isError = false) => {
@@ -91,6 +99,7 @@
     const isValidPalette = palette => paletteKeys.every(key =>
         typeof palette?.[key] === 'string' && /^#[0-9a-f]{6}$/i.test(palette[key])
     );
+    const cssVariableName = key => `--bulletin-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`;
     const applyPalette = palette => {
         for (const input of colorInputs) {
             const key = input.dataset.bulletinColor;
@@ -98,8 +107,9 @@
             input.value = color;
             const output = palettePanel.querySelector(`[data-bulletin-color-value="${key}"]`);
             if (output) output.value = color;
-            document.documentElement.style.setProperty(`--bulletin-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, color);
+            document.documentElement.style.setProperty(cssVariableName(key), color);
         }
+        document.documentElement.classList.add('has-bulletin-palette');
     };
     const persistPalettes = () => localStorage.setItem(paletteStorageKey, JSON.stringify(savedPalettes));
     const renderSavedPalettes = (selectedIndex = '') => {
@@ -118,13 +128,20 @@
             const color = input.value.toUpperCase();
             const output = palettePanel.querySelector(`[data-bulletin-color-value="${key}"]`);
             if (output) output.value = color;
-            document.documentElement.style.setProperty(`--bulletin-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, color);
+            document.documentElement.style.setProperty(cssVariableName(key), color);
+            document.documentElement.classList.add('has-bulletin-palette');
             showPaletteStatus('');
         });
     }
 
     palettePanel.querySelector('.pv-palette-reset').addEventListener('click', () => {
         applyPalette(defaults);
+        if (paletteIsHonors) {
+            for (const key of paletteKeys) {
+                document.documentElement.style.removeProperty(cssVariableName(key));
+            }
+            document.documentElement.classList.remove('has-bulletin-palette');
+        }
         savedPalettesSelect.value = '';
         deletePaletteButton.disabled = true;
         paletteNameInput.value = '';
@@ -140,7 +157,7 @@
         applyPalette(savedPalettes[index].palette);
         paletteNameInput.value = savedPalettes[index].name;
         deletePaletteButton.disabled = false;
-        showPaletteStatus(<?= json_encode(__('bulletin_palette_applied'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+        showPaletteStatus(<?= json_encode($paletteAppliedMessage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
     });
 
     savePaletteButton.addEventListener('click', () => {
@@ -160,7 +177,7 @@
         try {
             persistPalettes();
             renderSavedPalettes(String(existingIndex >= 0 ? existingIndex : savedPalettes.length - 1));
-            showPaletteStatus(<?= json_encode(__('bulletin_palette_saved'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+            showPaletteStatus(<?= json_encode($paletteSavedMessage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
         } catch (error) {
             showPaletteStatus(<?= json_encode(__('bulletin_palette_storage_error'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, true);
         }
@@ -173,7 +190,7 @@
         try {
             persistPalettes();
             renderSavedPalettes();
-            showPaletteStatus(<?= json_encode(__('bulletin_palette_deleted'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+            showPaletteStatus(<?= json_encode($paletteDeletedMessage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
         } catch (error) {
             showPaletteStatus(<?= json_encode(__('bulletin_palette_storage_error'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, true);
         }
@@ -199,3 +216,16 @@
     }
 })();
 </script>
+<?php
+unset(
+    $paletteIsHonors,
+    $paletteButtonLabel,
+    $paletteTitle,
+    $paletteDescription,
+    $paletteAppliedMessage,
+    $paletteSavedMessage,
+    $paletteDeletedMessage,
+    $bulletinPaletteLabels,
+    $bulletinPaletteDefaults
+);
+?>

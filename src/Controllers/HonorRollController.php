@@ -37,6 +37,10 @@ class HonorRollController extends BulletinController
 
         // Récupérer les classes actives rattachées au type d'enseignement sélectionné
         $allClasses = $this->getClassesByTeachingType($teachingTypeId, $academicYearId);
+        $termSequencesByTerm = [];
+        foreach ([1, 2, 3] as $term) {
+            $termSequencesByTerm[$term] = $this->getActiveSequencesByTerm($term);
+        }
         
         // Filtrer pour ne conserver que les classes avec au moins un élève au tableau d'honneur
         $classesWithHonorRoll = [];
@@ -46,7 +50,7 @@ class HonorRollController extends BulletinController
             
             // Vérifier le classement des 3 trimestres
             for ($term = 1; $term <= 3; $term++) {
-                $termSequences = $this->getActiveSequencesByTerm($term);
+                $termSequences = $termSequencesByTerm[$term];
                 if (empty($termSequences)) continue;
                 
                 $ranking = $this->computeTrimesterRanking($class['id'], $termSequences, $academicYearId, false);
@@ -60,11 +64,6 @@ class HonorRollController extends BulletinController
             }
             
             // Vérifier le classement annuel
-            $termSequencesByTerm = [
-                1 => $this->getActiveSequencesByTerm(1),
-                2 => $this->getActiveSequencesByTerm(2),
-                3 => $this->getActiveSequencesByTerm(3),
-            ];
             $ranking = $this->computeAnnualRanking($class['id'], $termSequencesByTerm, $academicYearId, false);
             if (!empty($ranking)) {
                 foreach ($ranking as $student) {

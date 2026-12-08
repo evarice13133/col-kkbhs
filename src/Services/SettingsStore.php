@@ -179,21 +179,51 @@ class SettingsStore
 
     public function ensureDefaults(array $defaults): void
     {
-        $scopedStmt = $this->db->prepare("
-            INSERT IGNORE INTO settings (setting_key, setting_value, teaching_type_id)
-            SELECT ?, ?, id FROM teaching_types WHERE id > 0
-        ");
-        $globalStmt = $this->db->prepare("
-            INSERT IGNORE INTO settings (setting_key, setting_value, teaching_type_id)
-            VALUES (?, ?, 0)
-        ");
-
+        $scopedDefaults = [];
+        $globalDefaults = [];
         foreach ($defaults as $key => $value) {
             if (self::isScopedKey((string) $key)) {
-                $scopedStmt->execute([(string) $key, (string) $value]);
+                $scopedDefaults[] = [(string) $key, (string) $value];
             } else {
-                $globalStmt->execute([(string) $key, (string) $value]);
+                $globalDefaults[] = [(string) $key, (string) $value];
             }
+        }
+
+        if ($scopedDefaults) {
+            $defaultRows = implode(' UNION ALL ', array_fill(
+                0,
+                count($scopedDefaults),
+                'SELECT ? AS setting_key, ? AS setting_value'
+            ));
+            $params = [];
+            foreach ($scopedDefaults as [$key, $value]) {
+                $params[] = $key;
+                $params[] = $value;
+            }
+
+            $stmt = $this->db->prepare("
+                INSERT IGNORE INTO settings (setting_key, setting_value, teaching_type_id)
+                SELECT defaults.setting_key, defaults.setting_value, tt.id
+                FROM teaching_types tt
+                CROSS JOIN ($defaultRows) defaults
+                WHERE tt.id > 0
+            ");
+            $stmt->execute($params);
+        }
+
+        if ($globalDefaults) {
+            $values = implode(', ', array_fill(0, count($globalDefaults), '(?, ?, 0)'));
+            $params = [];
+            foreach ($globalDefaults as [$key, $value]) {
+                $params[] = $key;
+                $params[] = $value;
+            }
+
+            $stmt = $this->db->prepare("
+                INSERT IGNORE INTO settings (setting_key, setting_value, teaching_type_id)
+                VALUES $values
+            ");
+            $stmt->execute($params);
         }
     }
 
