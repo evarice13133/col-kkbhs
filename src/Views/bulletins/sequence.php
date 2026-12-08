@@ -492,11 +492,10 @@ if (isset($styleOnly)) {
         <!-- G. BLOC DES SIGNATURES -->
         <div class="grades-table-wrap" style="padding: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                <div style="flex: 1;"><?= __('signature_student_parent') ?></div>
+                <div style="flex: 1;"><?= htmlspecialchars((string) ($i['school_code'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                 <div style="flex: 1; text-align: center;"><?= __('signature_teacher') ?><?php if ($showTeacherNamesOnBulletins): ?> <?= htmlspecialchars($professor_name ?? '') ?><?php endif; ?></div>
                 <div style="flex: 1; text-align: center; font-size: 10px;">
-                    <em><?= __('date') ?> : ..............................................</em><br><br>
-                    <strong style="font-weight: bold;"><?= __('signature_principal') ?></strong>
+                    <em><?= __('date') ?> : <?= date('d/m/Y') ?></em><br><br>
                 </div>
             </div>
         </div>
