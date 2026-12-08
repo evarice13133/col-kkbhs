@@ -84,7 +84,7 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
     .header-line, .header-contact, .school-name-display, .academic-year-display { margin: 0; line-height: 1.05; }
     .header-line { font-family: 'Arial Black', Arial, sans-serif; font-size: 6.2px; font-weight: 900; text-transform: uppercase; }
     .header-contact { font-family: 'Arial Black', Arial, sans-serif; font-size: 6.2px; margin-top: 0; text-transform: uppercase; }
-    .header-side-content .republic-line { font-size: 6.8px; color: #0057b8; }
+    .header-side-content .republic-line { font-size: 7.5px; color: #0057b8; }
     .header-side-content .motto-line { font-size: 6.4px; font-style: italic; }
     .header-side-content .ministry-line { font-size: 6.1px; color: #000; }
     .header-side-content .delegation-line { font-size: 6.1px; }

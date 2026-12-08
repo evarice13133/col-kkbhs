@@ -393,7 +393,7 @@ if (isset($styleOnly)) {
     .summary-total td { background-color: #f7f7f7; font-weight: bold; }
     .compact-value { font-weight: bold; font-size: 9px; }
     .report-card-grid { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin: 1px 0 1px; page-break-inside: avoid; overflow: hidden; }
-    .report-card-watermark { position: absolute; inset: 12% 20%; width: 60%; height: 76%; object-fit: contain; opacity: .1; pointer-events: none; user-select: none; z-index: 0; }
+    .report-card-watermark { position: absolute; inset: 12% 20%; width: 60%; height: 76%; object-fit: contain; opacity: .28; pointer-events: none; user-select: none; z-index: 0; }
     .report-card-grid > *:not(.report-card-watermark) { position: relative; z-index: 1; }
     .report-card-header-table { display: table; width: 100%; margin: 0; border-collapse: collapse; table-layout: fixed; border: 2px solid #14347a; }
     .report-card-header-table th { border: 1px solid #fff; padding: 2px 2px; text-align: center; vertical-align: middle; font-size: 8.5px; line-height: 1.05; }
@@ -485,6 +485,26 @@ if (isset($styleOnly)) {
     .report-card-subject { text-align: center !important; font-weight: 700; font-size: 11px; }
     .report-card-grid-under-17 .report-card-subject { font-size: 12px !important; }
     .report-card-teacher { display: block; font-size: 9px; font-style: italic; font-weight: 400; color: #3d4f6f; }
+    body.competences-hidden .report-card-subject-content,
+    .report-card-grid.competences-hidden .report-card-subject-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+    }
+    body.competences-hidden .report-card-subject-name,
+    .report-card-grid.competences-hidden .report-card-subject-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        text-align: left;
+    }
+    body.competences-hidden .report-card-teacher,
+    .report-card-grid.competences-hidden .report-card-teacher {
+        flex: 0 1 auto;
+        margin-left: auto;
+        text-align: right;
+    }
     .report-card-competence { text-align: left !important; font-size: 8px; }
     .report-card-grid-under-17 .report-card-competence { font-size: 12px !important; }
     .report-card-subtotal td { background: #d9e8fb; color: #14347a; font-weight: 700; }
@@ -582,6 +602,7 @@ if (isset($styleOnly)) {
     .pv-btn-print { background: #0d6efd; color: white; }
     .pv-btn-competences { background: #6f42c1; color: white; margin-right: 5px; }
     .pv-btn-back { background: rgba(255,255,255,0.15); color: white; margin-right: 5px; }
+    .pv-btn-download { display: none !important; }
     @media screen and (max-width: 600px) {
     .pv-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
     .pv-btn { width: 100%; text-align: center; margin: 2px 0 !important; }
