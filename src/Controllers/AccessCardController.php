@@ -274,7 +274,7 @@ class AccessCardController
     {
         $allowed = ['last_name', 'first_name', 'birth', 'birth_place', 'sex', 'class_name', 'contact', 'photo', 'matricule', 'school_year', 'qr_code', 'principal_signature', 'school_stamp'];
         if (!is_array($values)) {
-            return array_values(array_diff($allowed, ['principal_signature', 'school_stamp']));
+            return $allowed;
         }
 
         $values = array_values(array_filter(

@@ -80,12 +80,13 @@ $formatDate = static function (?string $date): string {
         .school-name { max-width: 100%; color: var(--card-accent); font-size: 2.65mm; font-weight: 900; line-height: 1.08; overflow-wrap: anywhere; text-align: center; text-transform: uppercase; }
         .motto { margin-top: .5mm; color: var(--card-muted); font-size: 2.4mm; font-style: italic; }
         .card-title { margin: 1.1mm 0; color: var(--card-accent); font-size: 2.2mm; font-weight: 800; text-align: center; text-decoration: underline; text-underline-offset: .5mm; text-transform: uppercase; }
-        .card-body { display: grid; grid-template-columns: 16mm minmax(0, 1fr); gap: 2mm; min-height: 20mm; flex: 1 0 20mm; }
+        .card-body { position: relative; isolation: isolate; display: grid; grid-template-columns: 16mm minmax(0, 1fr); gap: 2mm; min-height: 0; flex: 1 1 20mm; }
         .card-body.no-photo { grid-template-columns: minmax(0, 1fr); }
-        .student-photo { width: 16mm; height: 20mm; align-self: center; overflow: hidden; border: .35mm solid var(--card-border); background: var(--card-tranche-1); object-fit: cover; }
+        .student-photo { position: relative; z-index: 1; width: 16mm; height: 20mm; align-self: center; overflow: hidden; border: .35mm solid var(--card-border); background: var(--card-tranche-1); object-fit: cover; }
         .photo-fallback { display: grid; place-items: center; color: var(--card-muted); font-size: 2mm; font-weight: 700; text-transform: uppercase; }
-        .student-info { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 15mm; align-items: center; gap: 1.5mm; }
+        .student-info { position: relative; z-index: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 15mm; align-items: center; gap: 1.5mm; }
         .student-info.no-qr { grid-template-columns: minmax(0, 1fr); }
+        .card-stamp-watermark { position: absolute; z-index: 0; top: 50%; left: 50%; width: 22mm; height: 22mm; transform: translate(-50%, -50%); object-fit: contain; opacity: .24; mix-blend-mode: multiply; pointer-events: none; }
         .student-details { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .8mm; isolation: isolate; }
         .student-signature-background { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: .32; mix-blend-mode: multiply; pointer-events: none; }
         .student-details > :not(.student-signature-background) { position: relative; z-index: 1; }
@@ -95,14 +96,12 @@ $formatDate = static function (?string $date): string {
         .detail-row { display: flex; align-items: baseline; gap: 1mm; min-width: 0; font-size: 2.1mm; line-height: 1.15; }
         .detail-label { flex: 0 0 auto; color: var(--card-muted); font-size: 1.8mm; font-weight: 700; text-transform: uppercase; }
         .detail-value { min-width: 0; overflow: hidden; color: var(--card-text); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-        .card-foot { min-height: 10mm; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; margin-top: 1mm; padding: 1mm .5mm 0; border-top: .25mm solid var(--card-border); }
+        .card-foot { min-height: 0; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; margin-top: 1mm; padding: 1mm .5mm 0; border-top: .25mm solid var(--card-border); }
         .card-foot-reference { min-width: 0; display: flex; flex-direction: column; gap: .3mm; }
         .card-foot-end { display: flex; align-items: center; gap: 1.5mm; margin-left: auto; }
         .matricule-label { color: var(--card-muted); font-size: 1.35mm; font-weight: 700; letter-spacing: .12mm; line-height: 1; text-transform: uppercase; }
         .matricule { color: var(--card-accent); font-family: monospace; font-size: 2.25mm; font-weight: 800; line-height: 1.1; }
         .year-badge { max-width: 34mm; overflow: hidden; padding: .8mm 1.5mm; border: .2mm solid var(--card-border); border-radius: 999px; background: var(--card-tranche-1); color: var(--card-text); font-size: 1.7mm; font-weight: 800; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-        .card-auth-marks { flex: 0 0 12mm; width: 12mm; height: 8mm; display: flex; align-items: center; justify-content: center; padding: .35mm; border: .2mm solid var(--card-border); border-radius: 1mm; background: rgba(255, 255, 255, .78); }
-        .card-auth-image { display: block; width: 100%; height: 100%; object-fit: contain; }
         @media (max-width: 760px) {
             .toolbar { align-items: flex-start; flex-direction: column; }
             .sheet { min-height: auto; padding: 16px; }
@@ -119,10 +118,13 @@ $formatDate = static function (?string $date): string {
             .sheet-portrait { width: 210mm; height: 297mm; grid-template-columns: repeat(2, 85.6mm); grid-template-rows: repeat(5, 54mm); }
             .sheet:last-child { page-break-after: auto; break-after: auto; }
             .access-card { width: 85.6mm; height: 54mm; aspect-ratio: auto; border-radius: 1.2mm; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; break-inside: avoid; }
-            .card-head { min-height: 11mm; flex: 0 0 auto; padding-bottom: .5mm; }
+            .card-head { min-height: 10mm; flex: 0 0 auto; padding-bottom: .5mm; }
             .head-government, .head-contact { gap: .35mm; line-height: 1; }
             .school-branding { padding: .6mm 1mm .2mm; }
             .card-title { margin: .5mm 0; }
+            .student-details { gap: .2mm; }
+            .detail-row { font-size: 2mm; }
+            .detail-label { font-size: 1.7mm; }
             .flag-line, .year-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
@@ -184,6 +186,9 @@ $formatDate = static function (?string $date): string {
                         </div>
                         <div class="card-title"><?= __('identity_card') ?></div>
                         <div class="card-body <?= in_array('photo', $cardFields, true) ? '' : 'no-photo' ?>">
+                            <?php if (in_array('school_stamp', $cardFields, true) && $schoolStamp !== ''): ?>
+                                <img class="card-stamp-watermark" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
+                            <?php endif; ?>
                             <?php if (in_array('photo', $cardFields, true)): ?>
                                 <?php if ($photo !== ''): ?>
                                     <img class="student-photo" src="<?= htmlspecialchars($photo, ENT_QUOTES, 'UTF-8') ?>" alt="">
@@ -230,15 +235,10 @@ $formatDate = static function (?string $date): string {
                                     <span class="matricule"><?= htmlspecialchars((string) (($student['email'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span>
                                 </div>
                             <?php endif; ?>
-                            <?php if (in_array('school_year', $cardFields, true) || (in_array('school_stamp', $cardFields, true) && $schoolStamp !== '')): ?>
+                            <?php if (in_array('school_year', $cardFields, true)): ?>
                                 <div class="card-foot-end">
                                     <?php if (in_array('school_year', $cardFields, true)): ?>
                                         <div class="year-badge"><?= htmlspecialchars((string) $activeYear['nom'], ENT_QUOTES, 'UTF-8') ?></div>
-                                    <?php endif; ?>
-                                    <?php if (in_array('school_stamp', $cardFields, true) && $schoolStamp !== ''): ?>
-                                        <div class="card-auth-marks">
-                                            <img class="card-auth-image" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
-                                        </div>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
