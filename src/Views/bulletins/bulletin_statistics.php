@@ -104,13 +104,6 @@ $statisticsPercentage = static function ($value) use ($statisticsTotalStudents) 
 $statisticsDiscipline = (array) ($discipline ?? []);
 $statisticsAbsences = (array) ($statisticsDiscipline['absences'] ?? []);
 $statisticsCouncilDecision = $councilDecision ?? __('average_level');
-$studentAcquisitionLevel = (string) ($overallAcquisitionLevel ?? '-');
-$studentAcquisitionDescription = match ($studentAcquisitionLevel) {
-    'CNA' => __('cna_desc'),
-    'CEA' => __('cea_desc'),
-    'CA' => __('ca_desc'),
-    default => '-',
-};
 $statisticsColumnCount = count($visibleTopRows) + 2;
 $statisticsSideColumnWidth = 18;
 $statisticsEvaluationColumnWidth = (100 - (2 * $statisticsSideColumnWidth)) / max(1, $statisticsColumnCount - 2);
@@ -129,10 +122,6 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
     .bulletin-statistics .statistics-value { text-align: center; font-weight: 700; }
     .bulletin-statistics .statistics-remarks { width: 23%; height: 100%; min-height: 74px; vertical-align: top; text-align: left; }
     .bulletin-statistics .statistics-acquisition-result { min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center; color: #14347a; }
-    .bulletin-statistics .statistics-acquisition-title { font-size: 10px; font-weight: 700; }
-    .bulletin-statistics .statistics-acquisition-code { font-size: 24px; line-height: 1; font-weight: 800; }
-    .bulletin-statistics .statistics-acquisition-description { max-width: 100%; font-size: 9px; line-height: 1.2; }
-    .bulletin-statistics .statistics-acquisition-average { font-size: 10px; font-weight: 700; }
     .bulletin-statistics .statistics-main-cell { width: 77%; vertical-align: top; padding: 0; }
     .bulletin-statistics .statistics-remarks-cell { width: 23%; vertical-align: top; padding: 0; }
     .bulletin-statistics .statistics-footer-spacer { width: 28%; padding: 0; border: 0; }
@@ -161,10 +150,6 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
             gap: 2px;
             padding: 3px;
         }
-        .bulletin-statistics .statistics-acquisition-title,
-        .bulletin-statistics .statistics-acquisition-average { font-size: 8.5px; }
-        .bulletin-statistics .statistics-acquisition-code { font-size: 18px; }
-        .bulletin-statistics .statistics-acquisition-description { font-size: 8px; line-height: 1.05; }
         .bulletin-statistics .statistics-decision-title { height: auto; padding: 1px 2px !important; }
         .bulletin-statistics .statistics-decision-content { height: auto; padding: 1px 2px !important; }
         .bulletin-statistics .statistics-decision-content strong { line-height: 9px; white-space: normal; }
@@ -304,12 +289,7 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td><?= __('highest_average') ?></td>
                     <td class="statistics-value"><?= formatSimple($classStats['max'] ?? null) ?></td>
                     <td class="statistics-remarks" colspan="2" rowspan="<?= ($bulletinPeriod ?? '') === 'annuel' ? 17 : 15 ?>">
-                        <div class="statistics-acquisition-result">
-                            <span class="statistics-acquisition-title"><?= __('student_competency_result') ?></span>
-                            <strong class="statistics-acquisition-code"><?= htmlspecialchars($studentAcquisitionLevel, ENT_QUOTES, 'UTF-8') ?></strong>
-                            <span class="statistics-acquisition-description"><?= htmlspecialchars($studentAcquisitionDescription, ENT_QUOTES, 'UTF-8') ?></span>
-                            <span class="statistics-acquisition-average"><?= __('average') ?> : <?= $statisticsDisplayValue($average ?? null) ?>/20</span>
-                        </div>
+                        <div class="statistics-acquisition-result"></div>
                     </td>
                 </tr>
                 <tr>

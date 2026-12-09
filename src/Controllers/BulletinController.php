@@ -613,13 +613,8 @@ class BulletinController
     protected function buildSequenceBulletinData(array $student, array $sequence, ?array $academicYear = null, ?array $precomputedRanking = null, ?array $precomputedSubjectStats = null, ?array $precomputedNotesMap = null, ?array $precomputedDiscipline = null)
     {
         $activeYear = $academicYear ?? $this->getActiveAcademicYear();
-        // Pour la section anglophone, on utilise uniquement les matières avec des notes saisies
         $isEnglishSection = $this->isEnglishSection((int) $student['class_id']);
-        if ($isEnglishSection) {
-            $subjects = $this->getSubjectsWithGrades((int) $student['class_id'], [$sequence['label']], (int) $activeYear['id']);
-        } else {
-            $subjects = $this->getClassSubjects((int) $student['class_id'], (int) $activeYear['id']);
-        }
+        $subjects = $this->getClassSubjects((int) $student['class_id'], (int) $activeYear['id']);
         $notesMap = $precomputedNotesMap ?? $this->getStudentSequenceNotesMap((int) $student['id'], (int) $student['class_id'], [$sequence['label']], (int) $activeYear['id']);
         $subjectStats = $precomputedSubjectStats ?? $this->getSubjectStatsForSequence((int) $student['class_id'], $sequence['label'], (int) $activeYear['id']);
 
@@ -696,7 +691,6 @@ class BulletinController
         // La période discipline correspond au trimestre de la séquence
         $disciplinePeriode = 'trim_' . (int) ($sequence['trimestre'] ?? 1);
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [$disciplinePeriode], (int) $activeYear['id']);
-        $professor_name = $this->getProfessorPrincipalName((int) $student['class_id']);
 
         return [
             'bulletinType' => __('bulletin_sequence'),
@@ -716,7 +710,6 @@ class BulletinController
             'institution' => $this->getInstitutionSettings($this->resolveCurrentTeachingTypeId((int) ($student['class_id'] ?? 0))),
             'evaluationLabels' => [(string) ($sequence['code'] ?? $this->getShortSequenceLabel((string) ($sequence['label'] ?? '')))],
             'discipline' => $discipline,
-            'professor_name' => $professor_name,
             'displayMatricule' => $this->getDisplayMatricule($student),
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
@@ -728,14 +721,8 @@ class BulletinController
     {
         $activeYear = $academicYear ?? $this->getActiveAcademicYear();
         $termSequences = $this->getActiveSequencesByTerm($term);
-        // Pour la section anglophone, on utilise uniquement les matières avec des notes saisies
         $isEnglishSection = $this->isEnglishSection((int) $student['class_id']);
-        if ($isEnglishSection) {
-            $sequenceLabels = array_column($termSequences, 'label');
-            $subjects = $this->getSubjectsWithGrades((int) $student['class_id'], $sequenceLabels, (int) $activeYear['id']);
-        } else {
-            $subjects = $this->getClassSubjects((int) $student['class_id'], (int) $activeYear['id']);
-        }
+        $subjects = $this->getClassSubjects((int) $student['class_id'], (int) $activeYear['id']);
         $sequenceLabels = array_column($termSequences, 'label');
         $notesMap = $precomputedNotesMap ?? $this->getStudentSequenceNotesMap((int) $student['id'], (int) $student['class_id'], $sequenceLabels, (int) $activeYear['id']);
         $subjectStats = $precomputedSubjectStats ?? $this->getSubjectStatsForTrimester((int) $student['class_id'], $termSequences, (int) $activeYear['id']);
@@ -891,7 +878,6 @@ class BulletinController
         $groupedRows = $this->groupRowsBySubjectGroup($rows);
         // La période discipline correspond directement au trimestre (1, 2 ou 3)
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [$term], (int) $activeYear['id']);
-        $professor_name = $this->getProfessorPrincipalName((int) $student['class_id']);
         $evaluationLabels = array_values(array_filter(array_map(function ($seq) {
             $code = trim((string) ($seq['code'] ?? ''));
             if ($code !== '') {
@@ -942,7 +928,6 @@ class BulletinController
             'discipline' => $discipline,
             'seqAverages' => $seqAverages,
             'seqRanks' => $seqRanks,
-            'professor_name' => $professor_name,
             'displayMatricule' => $this->getDisplayMatricule($student),
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
@@ -955,26 +940,13 @@ class BulletinController
         $activeYear = $academicYear ?? $this->getActiveAcademicYear();
         $classId = (int) $student['class_id'];
         $studentId = (int) $student['id'];
-        // Pour la section anglophone, on utilise uniquement les matières avec des notes saisies
         $isEnglishSection = $this->isEnglishSection($classId);
-        if ($isEnglishSection) {
-            $termSequencesByTerm = [
-                1 => $this->getActiveSequencesByTerm(1),
-                2 => $this->getActiveSequencesByTerm(2),
-                3 => $this->getActiveSequencesByTerm(3),
-            ];
-            $allSeqLabels = [];
-            foreach ($termSequencesByTerm as $seqs)
-                $allSeqLabels = array_merge($allSeqLabels, array_column($seqs, 'label'));
-            $subjects = $this->getSubjectsWithGrades($classId, $allSeqLabels, (int) $activeYear['id']);
-        } else {
-            $subjects = $this->getClassSubjects($classId, (int) $activeYear['id']);
-            $termSequencesByTerm = [
-                1 => $this->getActiveSequencesByTerm(1),
-                2 => $this->getActiveSequencesByTerm(2),
-                3 => $this->getActiveSequencesByTerm(3),
-            ];
-        }
+        $subjects = $this->getClassSubjects($classId, (int) $activeYear['id']);
+        $termSequencesByTerm = [
+            1 => $this->getActiveSequencesByTerm(1),
+            2 => $this->getActiveSequencesByTerm(2),
+            3 => $this->getActiveSequencesByTerm(3),
+        ];
 
         $allSeqLabels = [];
         foreach ($termSequencesByTerm as $seqs)
@@ -1087,7 +1059,6 @@ class BulletinController
         $groupedRows = $this->groupRowsBySubjectGroup($rows);
         // L'annuel agrège les 3 trimestres (périodes 1, 2, 3)
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [1, 2, 3], (int) $activeYear['id']);
-        $professor_name = $this->getProfessorPrincipalName($classId);
 
         return [
             'bulletinType' => __('bulletin_annual'),
@@ -1107,7 +1078,6 @@ class BulletinController
             'discipline' => $discipline,
             'termAverages' => $termAverages,
             'termRanks' => $termRanks,
-            'professor_name' => $professor_name,
             'displayMatricule' => $this->getDisplayMatricule($student),
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
@@ -1563,10 +1533,9 @@ class BulletinController
     protected function getClassInfo(int $classId)
     {
         $stmt = $this->db->prepare("
-            SELECT c.id, c.nom, c.section_id, c.cycle_id, u.nom as main_teacher_nom, u.prenom as main_teacher_prenom 
-            FROM classes c 
-            LEFT JOIN users u ON c.main_teacher_id = u.id 
-            WHERE c.id = ?
+            SELECT id, nom, section_id, cycle_id
+            FROM classes
+            WHERE id = ?
         ");
         $stmt->execute([$classId]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
@@ -2642,41 +2611,4 @@ class BulletinController
         return $map;
     }
 
-    protected function getProfessorPrincipalName(int $classId): string
-    {
-        $cacheKey = "prof_principal_$classId";
-        if (isset($this->cache[$cacheKey])) {
-            return $this->cache[$cacheKey];
-        }
-
-        // 1. Priorité au vrai professeur principal défini par l'admin
-        $stmt = $this->db->prepare("
-            SELECT CONCAT(u.nom, ' ', u.prenom) 
-            FROM classes c 
-            JOIN users u ON c.main_teacher_id = u.id 
-            WHERE c.id = ?
-        ");
-        $stmt->execute([$classId]);
-        $name = $stmt->fetchColumn();
-
-        if (!$name) {
-            // 2. Fallback : l'enseignant qui donne le plus de matières (> 1) dans cette classe
-            $stmt = $this->db->prepare("
-                SELECT CONCAT(u.nom, ' ', u.prenom) as name, COUNT(ta.subject_id) as subject_count
-                FROM teacher_assignments ta
-                JOIN users u ON ta.user_id = u.id
-                WHERE ta.class_id = ?
-                GROUP BY u.id
-                HAVING subject_count > 1
-                ORDER BY subject_count DESC
-                LIMIT 1
-            ");
-            $stmt->execute([$classId]);
-            $name = $stmt->fetchColumn();
-        }
-
-        $result = (string) ($name ?: '');
-        $this->cache[$cacheKey] = $result;
-        return $result;
-    }
 }

@@ -212,10 +212,6 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
         flex: 1 1 0;
         min-width: 0;
     }
-    .student-identity-footer .student-principal-item {
-        flex: 1 1 0;
-        min-width: 0;
-    }
     .student-identity-label {
         font-weight: 800;
         font-size: 9.7px;
@@ -424,10 +420,6 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                             $student['parent_contact'] ?? '',
                             $student['guardian_contact'] ?? '',
                         ])) ?: '-') ?></span>
-                    </div>
-                    <div class="student-identity-item student-principal-item">
-                        <span class="student-identity-label"><?= __('main_teacher') ?> :</span>
-                        <span class="student-identity-value"><?= htmlspecialchars((string) ($professor_name ?? '-')) ?></span>
                     </div>
                 </div>
             </div>
