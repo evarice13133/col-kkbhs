@@ -608,6 +608,7 @@ $appreciationLabels = [
                 }
                 savedCompetencyIds = uniqueCompetencyIds;
                 updateCompetencyStatus('saved');
+                window.dispatchEvent(new CustomEvent('nm:evaluation-competencies-updated'));
                 flushPendingGradeSaves();
             })
             .catch(error => {

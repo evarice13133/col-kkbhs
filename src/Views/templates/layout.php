@@ -1758,6 +1758,141 @@ $onboarding_data = $onboardingService->getOnboardingState($user_id, (string) $us
     <?php include __DIR__ . '/impact_modal.php'; ?>
     <script src="/public/js/impact-radiography.js?v=<?= $asset_version ?? '1.0' ?>"></script>
     <script src="/public/js/topbar-onboarding.js?v=<?= $asset_version ?>"></script>
+    <?php if ($user_role === 'enseignant'): ?>
+        <style>
+            .competency-reminder {
+                position: fixed;
+                z-index: 1090;
+                top: max(12px, env(safe-area-inset-top));
+                left: 50%;
+                width: min(760px, calc(100vw - 24px));
+                max-height: min(70vh, 560px);
+                overflow: auto;
+                transform: translateX(-50%);
+                box-shadow: 0 12px 36px rgba(20, 32, 54, .24);
+            }
+            .competency-reminder-list {
+                max-height: min(40vh, 300px);
+                overflow-y: auto;
+            }
+        </style>
+        <aside id="competencyReminder" class="alert alert-warning competency-reminder" role="alert" aria-live="assertive" hidden>
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-1"><?= h(__('competency_reminder_title')) ?></h2>
+                    <p class="mb-2"><?= h(__('competency_reminder_intro')) ?></p>
+                </div>
+                <button id="competencyReminderDismiss" type="button" class="btn-close flex-shrink-0"
+                    aria-label="<?= h(__('competency_reminder_dismiss')) ?>"
+                    title="<?= h(__('competency_reminder_dismiss')) ?>"></button>
+            </div>
+            <ul id="competencyReminderList" class="competency-reminder-list list-unstyled mb-0"></ul>
+        </aside>
+        <script>
+            (() => {
+                const reminder = document.getElementById('competencyReminder');
+                const reminderList = document.getElementById('competencyReminderList');
+                const dismissButton = document.getElementById('competencyReminderDismiss');
+                const dismissedUntilKey = 'nm_competency_reminder_dismissed_until_<?= $user_id ?>';
+                const checkInterval = 60 * 1000;
+                let checkTimer = null;
+                let requestPending = false;
+
+                const hideReminder = () => {
+                    reminder.hidden = true;
+                };
+
+                const scheduleCheck = (delay = checkInterval) => {
+                    window.clearTimeout(checkTimer);
+                    checkTimer = window.setTimeout(checkPendingCompetencies, Math.max(1000, delay));
+                };
+
+                const renderPendingCompetencies = (pending) => {
+                    reminderList.replaceChildren();
+                    pending.forEach(item => {
+                        const listItem = document.createElement('li');
+                        listItem.className = 'mb-2';
+
+                        const link = document.createElement('a');
+                        const query = new URLSearchParams({
+                            class_id: String(item.class_id),
+                            subject_id: String(item.subject_id),
+                            periode: String(item.periode)
+                        });
+                        link.href = `/notes/saisie?${query.toString()}`;
+                        link.className = 'alert-link';
+                        link.textContent = [
+                            item.class_name,
+                            item.subject_name,
+                            item.evaluation_label
+                        ].filter(Boolean).join(' — ');
+
+                        const action = document.createElement('span');
+                        action.className = 'ms-2 small text-nowrap';
+                        action.textContent = <?= json_encode(__('competency_reminder_open'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                        listItem.append(link, action);
+                        reminderList.appendChild(listItem);
+                    });
+                };
+
+                async function checkPendingCompetencies() {
+                    if (requestPending) {
+                        scheduleCheck(1000);
+                        return;
+                    }
+
+                    requestPending = true;
+                    try {
+                        const response = await fetch('/competencies/api/pending-evaluation-competencies', {
+                            credentials: 'same-origin',
+                            headers: { Accept: 'application/json' },
+                            cache: 'no-store'
+                        });
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        if (!data || data.success !== true || !Array.isArray(data.pending)) {
+                            throw new Error('Invalid pending competency response.');
+                        }
+
+                        if (data.pending.length === 0) {
+                            hideReminder();
+                            sessionStorage.removeItem(dismissedUntilKey);
+                            scheduleCheck();
+                            return;
+                        }
+
+                        const dismissedUntil = Number(sessionStorage.getItem(dismissedUntilKey) || 0);
+                        if (dismissedUntil > Date.now()) {
+                            hideReminder();
+                            scheduleCheck(dismissedUntil - Date.now());
+                            return;
+                        }
+
+                        renderPendingCompetencies(data.pending);
+                        reminder.hidden = false;
+                        scheduleCheck();
+                    } catch (error) {
+                        console.error('Unable to check pending evaluation competencies.', error);
+                        scheduleCheck();
+                    } finally {
+                        requestPending = false;
+                    }
+                }
+
+                dismissButton.addEventListener('click', () => {
+                    hideReminder();
+                    sessionStorage.setItem(dismissedUntilKey, String(Date.now() + checkInterval));
+                    scheduleCheck(checkInterval);
+                });
+
+                window.addEventListener('nm:evaluation-competencies-updated', checkPendingCompetencies);
+                checkPendingCompetencies();
+            })();
+        </script>
+    <?php endif; ?>
 </body>
 
 </html>

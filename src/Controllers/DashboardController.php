@@ -316,10 +316,8 @@ class DashboardController
             return $this->getEmptyTeacherData($activeEvaluations);
         }
 
-        // 2. Récupérer les effectifs de TOUTES les classes de l'enseignant (1 seule requête)
-        $classIds = array_values(array_unique(array_column($assignments, 'class_id')));
-        $classCounts = $this->getBulkClassStudentCounts($classIds);
-
+        // 2. Limiter le suivi aux affectations des classes ayant des élèves inscrits.
+        $classIds = array_values(array_unique(array_map('intval', array_column($assignments, 'class_id'))));
         $placeholders = implode(',', array_fill(0, count($classIds), '?'));
         $enrolledClassesStmt = $this->db->prepare("SELECT DISTINCT class_id
                                                    FROM students
@@ -331,10 +329,16 @@ class DashboardController
             array_map('intval', $enrolledClassesStmt->fetchAll(PDO::FETCH_COLUMN)),
             true
         );
-        $assignmentCards = array_values(array_filter(
+        $assignments = array_values(array_filter(
             $assignments,
             fn($assignment) => isset($classesWithEnrolledStudents[(int) $assignment['class_id']])
         ));
+        if (empty($assignments)) {
+            return $this->getEmptyTeacherData($activeEvaluations);
+        }
+        $classIds = array_values(array_unique(array_map('intval', array_column($assignments, 'class_id'))));
+        $classCounts = $this->getBulkClassStudentCounts($classIds);
+        $assignmentCards = $assignments;
 
         // 3. Récupérer TOUTES les notes déjà saisies par ce prof pour l'année active (1 seule requête)
         $filledCounts = $this->getBulkTeacherFilledCounts($teacherId, $activeYearId, $activeEvaluations);
@@ -659,7 +663,7 @@ class DashboardController
             FROM students s 
             JOIN classes c ON s.class_id = c.id 
             JOIN teaching_types tt ON tt.id = c.teaching_type_id AND tt.actif = 1
-            WHERE c.status = 1 AND s.is_withdrawn = 0 AND s.actif = 1 AND s.academic_year_id = {$activeYearId} {$andClass}
+            WHERE c.status = 1 AND s.status = 'Inscrit' AND s.is_withdrawn = 0 AND s.actif = 1 AND s.academic_year_id = {$activeYearId} {$andClass}
             GROUP BY s.class_id
         ");
         $allClassCounts = $classCountsStmt ? $classCountsStmt->fetchAll(PDO::FETCH_KEY_PAIR) : [];
@@ -671,6 +675,15 @@ class DashboardController
             JOIN classes c ON c.id = ta.class_id
             JOIN teaching_types tt ON tt.id = c.teaching_type_id AND tt.actif = 1
             WHERE ta.academic_year_id = {$activeYearId} AND c.status = 1 {$andClass}
+              AND EXISTS (
+                  SELECT 1
+                  FROM students st
+                  WHERE st.class_id = c.id
+                    AND st.academic_year_id = {$activeYearId}
+                    AND st.status = 'Inscrit'
+                    AND st.actif = 1
+                    AND st.is_withdrawn = 0
+              )
         ";
         $allAssignments = $this->db->query($assignmentsQuery)->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_ASSOC) ?: [];
 
@@ -688,6 +701,15 @@ class DashboardController
             JOIN classes c ON c.id = sc.class_id
             JOIN teaching_types tt ON tt.id = c.teaching_type_id AND tt.actif = 1
             WHERE sc.academic_year_id = {$activeYearId} AND c.status = 1 AND s.status = 1 {$andClass}
+              AND EXISTS (
+                  SELECT 1
+                  FROM students st
+                  WHERE st.class_id = c.id
+                    AND st.academic_year_id = {$activeYearId}
+                    AND st.status = 'Inscrit'
+                    AND st.actif = 1
+                    AND st.is_withdrawn = 0
+              )
         ";
         $allSubjectClasses = $this->db->query($subjectClassesQuery)->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
@@ -715,6 +737,15 @@ class DashboardController
             JOIN classes c ON c.id = ta.class_id 
             JOIN teaching_types tt ON tt.id = c.teaching_type_id AND tt.actif = 1
             WHERE u.role = 'enseignant' AND ta.academic_year_id = {$activeYearId} AND c.status = 1 {$andClass}
+              AND EXISTS (
+                  SELECT 1
+                  FROM students st
+                  WHERE st.class_id = c.id
+                    AND st.academic_year_id = {$activeYearId}
+                    AND st.status = 'Inscrit'
+                    AND st.actif = 1
+                    AND st.is_withdrawn = 0
+              )
             ORDER BY u.nom ASC
         ";
         $teachers = $this->db->query($teachersQuery)->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -1117,7 +1148,7 @@ class DashboardController
     {
         $activeYearId = $this->getActiveAcademicYearId();
         $where = !empty($classIds) ? " AND class_id IN (" . implode(',', array_map('intval', $classIds)) . ")" : "";
-        $stmt = $this->db->query("SELECT class_id, COUNT(*) FROM students WHERE is_withdrawn = 0 AND actif = 1 AND academic_year_id = {$activeYearId} $where GROUP BY class_id");
+        $stmt = $this->db->query("SELECT class_id, COUNT(*) FROM students WHERE status = 'Inscrit' AND is_withdrawn = 0 AND actif = 1 AND academic_year_id = {$activeYearId} $where GROUP BY class_id");
         return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
@@ -1129,10 +1160,11 @@ class DashboardController
         $sql = "SELECT CONCAT(st.class_id, '_', g.subject_id, '_', g.periode), COUNT(*)
                 FROM grades g
                 JOIN students st ON st.id = g.student_id
-                WHERE g.teacher_id = ? AND g.academic_year_id = ? AND g.periode IN ($placeholders) AND st.is_withdrawn = 0
+                WHERE g.teacher_id = ? AND g.academic_year_id = ? AND g.periode IN ($placeholders)
+                  AND st.academic_year_id = ? AND st.status = 'Inscrit' AND st.is_withdrawn = 0 AND st.actif = 1
                 GROUP BY st.class_id, g.subject_id, g.periode";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(array_merge([$teacherId, $yearId], $evals));
+        $stmt->execute(array_merge([$teacherId, $yearId], $evals, [$yearId]));
         return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
@@ -1145,10 +1177,11 @@ class DashboardController
         $sql = "SELECT CONCAT(st.class_id, '_', g.subject_id), COUNT(*)
                 FROM grades g
                 JOIN students st ON st.id = g.student_id
-                WHERE g.academic_year_id = ? AND g.periode IN ($placeholders) AND st.is_withdrawn = 0
+                WHERE g.academic_year_id = ? AND g.periode IN ($placeholders)
+                  AND st.academic_year_id = ? AND st.status = 'Inscrit' AND st.is_withdrawn = 0 AND st.actif = 1
                 GROUP BY st.class_id, g.subject_id";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(array_merge([$yearId], $evals));
+        $stmt->execute(array_merge([$yearId], $evals, [$yearId]));
         return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
@@ -1183,7 +1216,7 @@ class DashboardController
                     st.class_id,
                     st.nom,
                     st.prenom,
-                    c.nom AS classe_nom,
+                    c.nom AS class_name,
                     g.subject_id,
                     AVG(g.valeur) AS subject_average
                 FROM grades g
@@ -1202,11 +1235,11 @@ class DashboardController
                 sa.class_id,
                 sa.nom,
                 sa.prenom,
-                sa.classe_nom,
+                sa.class_name,
                 SUM(sa.subject_average * s.coefficient) / NULLIF(SUM(s.coefficient), 0) AS moyenne
             FROM subject_averages sa
             JOIN subjects s ON s.id = sa.subject_id
-            GROUP BY sa.student_id, sa.class_id, sa.nom, sa.prenom, sa.classe_nom
+            GROUP BY sa.student_id, sa.class_id, sa.nom, sa.prenom, sa.class_name
             ORDER BY moyenne DESC
         ";
 

@@ -865,6 +865,8 @@ elseif (strpos($path, '/competencies') === 0) {
         $c->apiLinkToEvaluation();
     elseif ($path === '/competencies/api/get-evaluation-competencies' && $method === 'GET')
         $c->apiGetEvaluationCompetencies();
+    elseif ($path === '/competencies/api/pending-evaluation-competencies')
+        $c->apiPendingEvaluationCompetencies();
 }
 
 // ====== ROUTES: ANNEES ACADEMIQUES ======
@@ -1129,6 +1131,8 @@ elseif (strpos($path, '/notes') === 0) {
         $c->saisie();
     elseif ($path === '/notes/store' && $method === 'POST')
         $c->store();
+    elseif ($path === '/notes/autosave')
+        $c->autosave();
     elseif ($path === '/notes/import')
         $c->import();
     elseif ($path === '/notes/downloadTemplate')

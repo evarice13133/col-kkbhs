@@ -935,4 +935,106 @@ class CompetencyController
         }
         exit;
     }
+
+    public function apiPendingEvaluationCompetencies(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, private');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'error' => __('invalid_request')], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if (Session::get('user_role') !== 'enseignant') {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => __('unauthorized_action')], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $userId = (int) Session::get('user_id');
+        $academicYearId = $this->academicYearService->getActiveYearId();
+        if ($userId <= 0 || $academicYearId <= 0) {
+            echo json_encode(['success' => true, 'pending' => []], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        try {
+            $stmt = $this->db->prepare("
+                SELECT DISTINCT
+                    ta.class_id,
+                    ta.subject_id,
+                    c.nom AS class_name,
+                    s.nom AS subject_name,
+                    c.teaching_type_id,
+                    seq.id AS sequence_id,
+                    seq.position AS sequence_position,
+                    seq.label AS periode,
+                    COALESCE(NULLIF(seq.code, ''), NULLIF(seq.short_label, ''), seq.label) AS evaluation_label
+                FROM teacher_assignments ta
+                INNER JOIN subject_classes sc
+                    ON sc.class_id = ta.class_id
+                    AND sc.subject_id = ta.subject_id
+                    AND sc.academic_year_id = ta.academic_year_id
+                INNER JOIN classes c ON c.id = ta.class_id AND c.status = 1
+                INNER JOIN subjects s ON s.id = ta.subject_id AND s.status = 1
+                INNER JOIN sequences seq
+                    ON seq.is_active = 1
+                    AND (c.teaching_type_id IS NULL OR seq.teaching_type_id = c.teaching_type_id)
+                LEFT JOIN teaching_types tt ON tt.id = seq.teaching_type_id
+                WHERE ta.user_id = ?
+                  AND ta.academic_year_id = ?
+                  AND (tt.actif = 1 OR seq.teaching_type_id IS NULL)
+                  AND EXISTS (
+                      SELECT 1
+                      FROM grades g
+                      INNER JOIN students st ON st.id = g.student_id
+                      WHERE g.subject_id = ta.subject_id
+                        AND g.academic_year_id = ta.academic_year_id
+                        AND st.class_id = ta.class_id
+                        AND st.academic_year_id = ta.academic_year_id
+                        AND (g.sequence_id = seq.id OR g.periode = seq.label)
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM evaluation_competencies ec
+                      WHERE ec.class_id = ta.class_id
+                        AND ec.subject_id = ta.subject_id
+                        AND ec.academic_year_id = ta.academic_year_id
+                        AND (ec.sequence_id = seq.id OR ec.periode = seq.label)
+                  )
+                ORDER BY class_name, subject_name, sequence_position
+            ");
+            $stmt->execute([$userId, $academicYearId]);
+
+            $settingsByTeachingType = [];
+            $pending = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $teachingTypeId = (int) ($row['teaching_type_id'] ?? 0);
+                if (!array_key_exists($teachingTypeId, $settingsByTeachingType)) {
+                    $settingsStore = new \App\Services\SettingsStore($this->db, $teachingTypeId);
+                    $settingsByTeachingType[$teachingTypeId] = $settingsStore->getBool('grade_entry_competency_required', false);
+                }
+                if (!$settingsByTeachingType[$teachingTypeId]) {
+                    continue;
+                }
+
+                $pending[] = [
+                    'class_id' => (int) $row['class_id'],
+                    'subject_id' => (int) $row['subject_id'],
+                    'class_name' => (string) $row['class_name'],
+                    'subject_name' => (string) $row['subject_name'],
+                    'periode' => (string) $row['periode'],
+                    'evaluation_label' => (string) $row['evaluation_label'],
+                ];
+            }
+
+            echo json_encode(['success' => true, 'pending' => $pending], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (\PDOException $e) {
+            error_log('Unable to load pending evaluation competencies: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => __('error_loading_competencies')], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
 }
