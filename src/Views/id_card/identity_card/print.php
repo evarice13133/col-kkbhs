@@ -1,17 +1,24 @@
 <?php
 $lang = \App\Core\Locale::get();
+$sectionNameForLanguage = trim((string) ($sectionName ?? ''));
+$cardLang = preg_match('/anglophone|english/i', $sectionNameForLanguage)
+    ? 'en'
+    : (preg_match('/francophone|french/i', $sectionNameForLanguage) ? 'fr' : $lang);
+$cardTranslations = require __DIR__ . '/../../../../i18n/' . $cardLang . '.php';
+$cardText = static fn(string $key): string => (string) ($cardTranslations[$key] ?? $key);
+$qrCodeLabel = $cardLang === 'en' ? 'QR code' : 'Code QR';
 $schoolName = trim((string) ($institution['school_name'] ?? '')) ?: 'NotesMaster';
-$defaultRepublic = $lang === 'en' ? 'Republic of Cameroon' : 'République du Cameroun';
-$defaultMinistry = $lang === 'en' ? 'Ministry of Secondary Education' : 'Ministère des Enseignements Secondaires';
-$nationalMotto = $lang === 'en' ? 'Peace - Work - Fatherland' : 'Paix - Travail - Patrie';
-$republic = trim((string) ($institution[$lang === 'en' ? 'school_republic_en' : 'school_republic'] ?? ''));
+$defaultRepublic = $cardLang === 'en' ? 'Republic of Cameroon' : 'République du Cameroun';
+$defaultMinistry = $cardLang === 'en' ? 'Ministry of Secondary Education' : 'Ministère des Enseignements Secondaires';
+$nationalMotto = $cardLang === 'en' ? 'Peace - Work - Fatherland' : 'Paix - Travail - Patrie';
+$republic = trim((string) ($institution[$cardLang === 'en' ? 'school_republic_en' : 'school_republic'] ?? ''));
 $combinedRepublic = '/R[eé]publique\s+du\s+Cameroun\s*Republic(?:\s+of\s+Cameroon)?/iu';
 if ($republic === '' || preg_match($combinedRepublic, $republic)) {
     $republic = $defaultRepublic;
 }
-$ministry = trim((string) ($institution[$lang === 'en' ? 'school_ministry_en' : 'school_ministry'] ?? '')) ?: $defaultMinistry;
-$schoolSlogan = trim((string) ($institution[$lang === 'en' ? 'school_slogan_en' : 'school_slogan'] ?? ''))
-    ?: ($lang === 'en' ? 'Discipline - Work - Success' : 'Discipline - Travail - Succès');
+$ministry = trim((string) ($institution[$cardLang === 'en' ? 'school_ministry_en' : 'school_ministry'] ?? '')) ?: $defaultMinistry;
+$schoolSlogan = trim((string) ($institution[$cardLang === 'en' ? 'school_slogan_en' : 'school_slogan'] ?? ''))
+    ?: ($cardLang === 'en' ? 'Discipline - Work - Success' : 'Discipline - Travail - Succès');
 $phone = trim((string) ($institution['school_phone'] ?? ''));
 $address = trim((string) ($institution['school_address'] ?? ''));
 $city = trim((string) ($institution['school_city'] ?? ''));
@@ -34,7 +41,6 @@ $imagePath = static function (?string $path): string {
     }
     return $path;
 };
-$principalSignature = $imagePath($institution['principal_signature'] ?? null);
 $schoolStamp = $imagePath($institution['school_stamp'] ?? null);
 
 $formatDate = static function (?string $date): string {
@@ -46,11 +52,11 @@ $formatDate = static function (?string $date): string {
 };
 ?>
 <!DOCTYPE html>
-<html lang="<?= htmlspecialchars($lang, ENT_QUOTES, 'UTF-8') ?>">
+<html lang="<?= htmlspecialchars($cardLang, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars(__('identity_cards_title') . ' - ' . $schoolName, ENT_QUOTES, 'UTF-8') ?></title>
+    <title><?= htmlspecialchars($cardText('identity_cards_title') . ' - ' . $schoolName, ENT_QUOTES, 'UTF-8') ?></title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #e8edf0; color: #17232a; font-family: Arial, sans-serif; }
@@ -65,44 +71,47 @@ $formatDate = static function (?string $date): string {
         .sheet:last-child { page-break-after: auto; }
         .access-card { position: relative; min-width: 0; width: 100%; aspect-ratio: 85.6 / 54; overflow: hidden; border: 1px solid var(--card-border); border-radius: 2.5mm; background: var(--card-background); color: var(--card-text); box-shadow: 0 2px 6px #17232a12; }
         .flag-line { height: 2.2mm; background: linear-gradient(to right, #087b55 0 33.33%, #c82732 33.33% 66.66%, #f0c735 66.66%); }
-        .card-inner { height: calc(100% - 2.2mm); padding: 2mm 2.5mm 1.5mm; display: flex; flex-direction: column; }
-        .card-head { display: grid; grid-template-columns: minmax(0, 1fr) 11mm minmax(0, 1fr); align-items: center; gap: 1.2mm; min-height: 10mm; padding-bottom: 1.2mm; border-bottom: .25mm solid #d9e1df; }
-        .head-government, .head-contact { min-width: 0; display: flex; flex-direction: column; gap: .65mm; color: #53635e; font-size: 2mm; line-height: 1.15; }
+        .card-inner { height: calc(100% - 2.2mm); padding: 2mm 2.5mm 1.5mm; display: grid; grid-template-rows: 8.2mm auto auto minmax(0, 1fr) auto; overflow: hidden; }
+        .card-head { display: grid; grid-template-columns: minmax(0, 1fr) 10mm minmax(0, 1fr); align-items: center; gap: 1mm; min-height: 8.2mm; padding-bottom: .5mm; border-bottom: .25mm solid #d9e1df; }
+        .head-government, .head-contact { min-width: 0; display: flex; flex-direction: column; gap: .35mm; color: #53635e; font-size: 1.7mm; line-height: 1.05; }
         .head-government { text-align: center; }
         .head-contact { text-align: right; }
         .head-line { overflow-wrap: anywhere; }
-        .head-line-strong { color: var(--card-accent); font-size: 2mm; font-weight: 800; text-transform: uppercase; }
-        .head-national-motto { font-size: 2mm; font-style: italic; }
+        .head-line-strong { color: var(--card-accent); font-size: 1.7mm; font-weight: 800; text-transform: uppercase; }
+        .head-national-motto { font-size: 1.65mm; font-style: italic; }
         .head-logo { display: flex; align-items: center; justify-content: center; }
-        .school-logo, .school-mark { width: 10mm; height: 10mm; object-fit: contain; }
+        .school-logo, .school-mark { width: 9mm; height: 9mm; object-fit: contain; }
         .school-mark { display: grid; place-items: center; border: .6mm solid var(--card-accent); border-radius: 50%; color: var(--card-accent); font-size: 4mm; font-weight: 900; }
-        .school-branding { padding: 1.1mm 1mm .4mm; text-align: center; }
-        .school-name { max-width: 100%; color: var(--card-accent); font-size: 2.65mm; font-weight: 900; line-height: 1.08; overflow-wrap: anywhere; text-align: center; text-transform: uppercase; }
-        .motto { margin-top: .5mm; color: var(--card-muted); font-size: 2.4mm; font-style: italic; }
-        .card-title { margin: 1.1mm 0; color: var(--card-accent); font-size: 2.2mm; font-weight: 800; text-align: center; text-decoration: underline; text-underline-offset: .5mm; text-transform: uppercase; }
-        .card-body { position: relative; isolation: isolate; display: grid; grid-template-columns: 16mm minmax(0, 1fr); gap: 2mm; min-height: 0; flex: 1 1 20mm; }
+        .school-branding { padding: .35mm 1mm .1mm; text-align: center; }
+        .school-name { max-width: 100%; color: var(--card-accent); font-size: 2.55mm; font-weight: 900; line-height: 1.08; overflow-wrap: anywhere; text-align: center; text-transform: uppercase; }
+        .motto { margin-top: .3mm; color: var(--card-muted); font-size: 2mm; font-style: italic; }
+        .card-title { margin: .35mm 0; color: var(--card-accent); font-size: 2.2mm; font-weight: 800; text-align: center; text-decoration: underline; text-underline-offset: .4mm; text-transform: uppercase; }
+        .card-body { position: relative; isolation: isolate; display: grid; grid-template-columns: clamp(16mm, 27%, 23mm) minmax(0, 1fr); gap: 2mm; min-height: 0; overflow: hidden; }
         .card-body.no-photo { grid-template-columns: minmax(0, 1fr); }
-        .student-photo { position: relative; z-index: 1; width: 16mm; height: 20mm; align-self: center; overflow: hidden; border: .35mm solid var(--card-border); background: var(--card-tranche-1); object-fit: cover; }
+        .student-photo { position: relative; z-index: 1; width: 100%; height: 100%; align-self: center; overflow: hidden; border: .45mm solid var(--card-border); border-radius: 1mm; background: var(--card-tranche-1); object-fit: cover; box-shadow: 0 .35mm 1mm #17232a26; }
         .photo-fallback { display: grid; place-items: center; color: var(--card-muted); font-size: 2mm; font-weight: 700; text-transform: uppercase; }
-        .student-info { position: relative; z-index: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 15mm; align-items: center; gap: 1.5mm; }
-        .student-info.no-qr { grid-template-columns: minmax(0, 1fr); }
-        .card-stamp-watermark { position: absolute; z-index: 0; top: 50%; left: 50%; width: 22mm; height: 22mm; transform: translate(-50%, -50%); object-fit: contain; opacity: .24; mix-blend-mode: multiply; pointer-events: none; }
-        .student-details { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .8mm; isolation: isolate; }
-        .student-signature-background { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: .32; mix-blend-mode: multiply; pointer-events: none; }
-        .student-details > :not(.student-signature-background) { position: relative; z-index: 1; }
-        .student-qr { display: block; width: 15mm; height: 15mm; padding: .5mm; border: .25mm solid var(--card-border); background: #fff; image-rendering: crisp-edges; }
-        .student-name { overflow: hidden; color: var(--card-text); font-size: 3.3mm; font-weight: 900; line-height: 1.05; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-        .student-first-name { overflow: hidden; color: var(--card-muted); font-size: 2.6mm; font-weight: 700; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
-        .detail-row { display: flex; align-items: baseline; gap: 1mm; min-width: 0; font-size: 2.1mm; line-height: 1.15; }
-        .detail-label { flex: 0 0 auto; color: var(--card-muted); font-size: 1.8mm; font-weight: 700; text-transform: uppercase; }
+        .student-info { position: relative; z-index: 1; min-width: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12mm, 28%, 16mm); align-items: center; gap: 1mm; overflow: hidden; }
+        .student-info.no-side-panel { grid-template-columns: minmax(0, 1fr); }
+        .student-details { position: relative; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0 .7mm; isolation: isolate; font-weight: 700; }
+        .student-name, .student-first-name { grid-column: 1 / -1; }
+        .student-qr-column { display: flex; width: 100%; height: 100%; min-width: 0; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: .3mm; overflow: hidden; }
+        .student-qr { display: block; width: 100%; aspect-ratio: 1; padding: .35mm; border: .25mm solid var(--card-border); background: #fff; image-rendering: crisp-edges; }
+        .student-auth-marks { display: grid; width: 100%; min-height: clamp(7mm, 11%, 9mm); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .4mm; }
+        .student-auth-image { display: block; width: 100%; height: clamp(7mm, 11%, 9mm); object-fit: contain; }
+        .student-auth-image:only-child { grid-column: 1 / -1; }
+        .student-name { overflow: hidden; color: var(--card-text); font-size: 3mm; font-weight: 900; line-height: 1; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+        .student-first-name { overflow: hidden; color: var(--card-muted); font-size: 2.45mm; font-weight: 800; line-height: 1; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+        .detail-row { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .55mm; min-width: 0; padding: 0 .45mm; border-left: .65mm solid var(--card-accent); background: #ffffffbd; font-size: 2.25mm; font-weight: 700; line-height: 1; }
+        .detail-birth-place, .detail-sex { grid-column: auto; }
+        .detail-label { flex: 0 0 auto; color: var(--card-muted); font-size: 1.9mm; font-weight: 800; letter-spacing: .04mm; text-transform: uppercase; }
         .detail-value { min-width: 0; overflow: hidden; color: var(--card-text); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-        .card-foot { min-height: 0; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; margin-top: 1mm; padding: 1mm .5mm 0; border-top: .25mm solid var(--card-border); }
-        .card-foot-reference { min-width: 0; display: flex; flex-direction: column; gap: .3mm; }
+        .card-foot { min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 1.5mm; margin-top: .35mm; padding: .35mm .5mm 0; border-top: .25mm solid var(--card-border); }
+        .card-foot-reference { min-width: 0; display: flex; align-items: center; gap: .8mm; white-space: nowrap; }
         .card-foot-end { display: flex; align-items: center; gap: 1.5mm; margin-left: auto; }
-        .matricule-label { color: var(--card-muted); font-size: 1.35mm; font-weight: 700; letter-spacing: .12mm; line-height: 1; text-transform: uppercase; }
-        .matricule { color: var(--card-accent); font-family: monospace; font-size: 2.25mm; font-weight: 800; line-height: 1.1; }
+        .matricule-label { display: flex; align-items: center; height: 2.25mm; color: var(--card-muted); font-size: 1.35mm; font-weight: 700; letter-spacing: .12mm; line-height: 1; text-transform: uppercase; }
+        .matricule { display: flex; align-items: center; height: 2.25mm; color: var(--card-accent); font-family: monospace; font-size: 2.25mm; font-weight: 800; line-height: 1; }
         .year-badge { max-width: 34mm; overflow: hidden; padding: .8mm 1.5mm; border: .2mm solid var(--card-border); border-radius: 999px; background: var(--card-tranche-1); color: var(--card-text); font-size: 1.7mm; font-weight: 800; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-        @media (max-width: 760px) {
+        @media (max-width: 1000px) {
             .toolbar { align-items: flex-start; flex-direction: column; }
             .sheet { min-height: auto; padding: 16px; }
             .sheet-landscape { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -118,13 +127,13 @@ $formatDate = static function (?string $date): string {
             .sheet-portrait { width: 210mm; height: 297mm; grid-template-columns: repeat(2, 85.6mm); grid-template-rows: repeat(5, 54mm); }
             .sheet:last-child { page-break-after: auto; break-after: auto; }
             .access-card { width: 85.6mm; height: 54mm; aspect-ratio: auto; border-radius: 1.2mm; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; break-inside: avoid; }
-            .card-head { min-height: 10mm; flex: 0 0 auto; padding-bottom: .5mm; }
-            .head-government, .head-contact { gap: .35mm; line-height: 1; }
-            .school-branding { padding: .6mm 1mm .2mm; }
-            .card-title { margin: .5mm 0; }
-            .student-details { gap: .2mm; }
-            .detail-row { font-size: 2mm; }
-            .detail-label { font-size: 1.7mm; }
+            .card-head { min-height: 8.2mm; flex: 0 0 auto; padding-bottom: .35mm; }
+            .head-government, .head-contact { gap: .25mm; line-height: 1; }
+            .school-branding { padding: .25mm 1mm .05mm; }
+            .card-title { margin: .25mm 0; }
+            .student-details { gap: 0 .6mm; }
+            .detail-row { font-size: 2.25mm; }
+            .detail-label { font-size: 1.9mm; }
             .flag-line, .year-badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
@@ -132,15 +141,15 @@ $formatDate = static function (?string $date): string {
 <body>
     <?php $printTitle = $classId > 0 ? (string) $class['nom'] : $sectionName; ?>
     <div class="toolbar">
-        <h1><?= htmlspecialchars(__('identity_cards_title') . ' · ' . $printTitle, ENT_QUOTES, 'UTF-8') ?></h1>
+        <h1><?= htmlspecialchars($cardText('identity_cards_title') . ' · ' . $printTitle, ENT_QUOTES, 'UTF-8') ?></h1>
         <div class="toolbar-actions">
             <a href="<?= htmlspecialchars($routePrefix, ENT_QUOTES, 'UTF-8') ?>?<?= htmlspecialchars(http_build_query(array_merge(
                 isset($_GET['section_id'])
                     ? ['section_id' => $sectionId, 'class_id' => $classId]
                     : ['academic_year_id' => $activeYear['id'], 'teaching_type_id' => $teachingTypeId, 'class_id' => $class['id']],
                 ['orientation' => $orientation, 'palette' => $palette, 'fields' => $cardFields]
-            )), ENT_QUOTES, 'UTF-8') ?>"><?= __('back') ?></a>
-            <button type="button" onclick="window.print()"><?= __('print') ?></button>
+            )), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($cardText('back'), ENT_QUOTES, 'UTF-8') ?></a>
+            <button type="button" onclick="window.print()"><?= htmlspecialchars($cardText('print'), ENT_QUOTES, 'UTF-8') ?></button>
         </div>
     </div>
 
@@ -175,8 +184,8 @@ $formatDate = static function (?string $date): string {
                             </div>
                             <div class="head-contact">
                                 <?php if ($address !== ''): ?><div class="head-line"><?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-                                <?php if ($poBox !== ''): ?><div class="head-line"><?= htmlspecialchars(($lang === 'en' ? 'P.O. Box ' : 'BP ') . $poBox, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-                                <?php if ($phone !== ''): ?><div class="head-line"><?= htmlspecialchars(($lang === 'en' ? 'Tel: ' : 'Tél: ') . $phone, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                                <?php if ($poBox !== ''): ?><div class="head-line"><?= htmlspecialchars(($cardLang === 'en' ? 'P.O. Box ' : 'BP ') . $poBox, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+                                <?php if ($phone !== ''): ?><div class="head-line"><?= htmlspecialchars(($cardLang === 'en' ? 'Tel: ' : 'Tél: ') . $phone, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                                 <?php if ($email !== ''): ?><div class="head-line"><?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                             </div>
                         </header>
@@ -184,23 +193,21 @@ $formatDate = static function (?string $date): string {
                             <div class="school-name"><?= htmlspecialchars($schoolName, ENT_QUOTES, 'UTF-8') ?></div>
                             <div class="motto"><?= htmlspecialchars($schoolSlogan, ENT_QUOTES, 'UTF-8') ?></div>
                         </div>
-                        <div class="card-title"><?= __('identity_card') ?></div>
+                        <div class="card-title"><?= htmlspecialchars($cardText('identity_card'), ENT_QUOTES, 'UTF-8') ?></div>
                         <div class="card-body <?= in_array('photo', $cardFields, true) ? '' : 'no-photo' ?>">
-                            <?php if (in_array('school_stamp', $cardFields, true) && $schoolStamp !== ''): ?>
-                                <img class="card-stamp-watermark" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
-                            <?php endif; ?>
                             <?php if (in_array('photo', $cardFields, true)): ?>
                                 <?php if ($photo !== ''): ?>
                                     <img class="student-photo" src="<?= htmlspecialchars($photo, ENT_QUOTES, 'UTF-8') ?>" alt="">
                                 <?php else: ?>
-                                    <div class="student-photo photo-fallback"><?= __('access_card_no_photo') ?></div>
+                                    <div class="student-photo photo-fallback"><?= htmlspecialchars($cardText('access_card_no_photo'), ENT_QUOTES, 'UTF-8') ?></div>
                                 <?php endif; ?>
                             <?php endif; ?>
-                            <div class="student-info <?= in_array('qr_code', $cardFields, true) ? '' : 'no-qr' ?>">
+                            <?php
+                            $hasQrCode = in_array('qr_code', $cardFields, true);
+                            $hasSchoolStamp = in_array('school_stamp', $cardFields, true) && $schoolStamp !== '';
+                            ?>
+                            <div class="student-info <?= $hasQrCode || $hasSchoolStamp ? '' : 'no-side-panel' ?>">
                                 <div class="student-details">
-                                    <?php if (in_array('principal_signature', $cardFields, true) && $principalSignature !== ''): ?>
-                                        <img class="student-signature-background" src="<?= htmlspecialchars($principalSignature, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
-                                    <?php endif; ?>
                                     <?php if (in_array('last_name', $cardFields, true)): ?>
                                         <div class="student-name"><?= htmlspecialchars((string) ($student['nom'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                                     <?php endif; ?>
@@ -208,30 +215,39 @@ $formatDate = static function (?string $date): string {
                                         <div class="student-first-name"><?= htmlspecialchars((string) ($student['prenom'] ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
                                     <?php endif; ?>
                                     <?php if (in_array('birth', $cardFields, true)): ?>
-                                        <div class="detail-row"><span class="detail-label"><?= __('access_card_birth') ?></span><span class="detail-value"><?= htmlspecialchars($formatDate($student['date_naissance'] ?? null), ENT_QUOTES, 'UTF-8') ?></span></div>
+                                        <div class="detail-row"><span class="detail-label"><?= htmlspecialchars($cardText('access_card_birth'), ENT_QUOTES, 'UTF-8') ?></span><span class="detail-value"><?= htmlspecialchars($formatDate($student['date_naissance'] ?? null), ENT_QUOTES, 'UTF-8') ?></span></div>
                                     <?php endif; ?>
                                     <?php if (in_array('birth_place', $cardFields, true)): ?>
-                                        <div class="detail-row"><span class="detail-label"><?= __('access_card_birth_place') ?></span><span class="detail-value"><?= htmlspecialchars((string) (($student['lieu_naissance'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span></div>
+                                        <div class="detail-row detail-birth-place"><span class="detail-label"><?= htmlspecialchars($cardText('access_card_birth_place'), ENT_QUOTES, 'UTF-8') ?></span><span class="detail-value"><?= htmlspecialchars((string) (($student['lieu_naissance'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span></div>
                                     <?php endif; ?>
                                     <?php if (in_array('sex', $cardFields, true)): ?>
-                                        <div class="detail-row"><span class="detail-label"><?= __('access_card_sex') ?></span><span class="detail-value"><?= htmlspecialchars((string) (($student['sexe'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span></div>
+                                        <div class="detail-row detail-sex"><span class="detail-label"><?= htmlspecialchars($cardText('access_card_sex'), ENT_QUOTES, 'UTF-8') ?></span><span class="detail-value"><?= htmlspecialchars((string) (($student['sexe'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span></div>
                                     <?php endif; ?>
                                     <?php if (in_array('class_name', $cardFields, true)): ?>
-                                        <div class="detail-row"><span class="detail-label"><?= __('class') ?></span><span class="detail-value"><?= htmlspecialchars((string) $student['class_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
+                                        <div class="detail-row"><span class="detail-label"><?= htmlspecialchars($cardText('class'), ENT_QUOTES, 'UTF-8') ?></span><span class="detail-value"><?= htmlspecialchars((string) $student['class_name'], ENT_QUOTES, 'UTF-8') ?></span></div>
                                     <?php endif; ?>
                                     <?php if (in_array('contact', $cardFields, true)): ?>
-                                        <div class="detail-row"><span class="detail-label"><?= __('access_card_contact') ?></span><span class="detail-value"><?= htmlspecialchars($contact !== '' ? $contact : '-', ENT_QUOTES, 'UTF-8') ?></span></div>
+                                        <div class="detail-row"><span class="detail-label"><?= htmlspecialchars($cardText('access_card_contact'), ENT_QUOTES, 'UTF-8') ?></span><span class="detail-value"><?= htmlspecialchars($contact !== '' ? $contact : '-', ENT_QUOTES, 'UTF-8') ?></span></div>
                                     <?php endif; ?>
                                 </div>
-                                <?php if (in_array('qr_code', $cardFields, true)): ?>
-                                    <img class="student-qr" src="<?= htmlspecialchars($qrDataUri, ENT_QUOTES, 'UTF-8') ?>" alt="QR code de la carte">
+                                <?php if ($hasQrCode || $hasSchoolStamp): ?>
+                                    <div class="student-qr-column">
+                                        <?php if ($hasQrCode): ?>
+                                            <img class="student-qr" src="<?= htmlspecialchars($qrDataUri, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($qrCodeLabel, ENT_QUOTES, 'UTF-8') ?>">
+                                        <?php endif; ?>
+                                        <?php if ($hasSchoolStamp): ?>
+                                            <div class="student-auth-marks">
+                                                <img class="student-auth-image" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($cardText('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php endif; ?>
                             </div>
                         </div>
                         <footer class="card-foot">
                             <?php if (in_array('matricule', $cardFields, true)): ?>
                                 <div class="card-foot-reference">
-                                    <span class="matricule-label"><?= __('matricule') ?></span>
+                                    <span class="matricule-label"><?= htmlspecialchars($cardText('matricule'), ENT_QUOTES, 'UTF-8') ?></span>
                                     <span class="matricule"><?= htmlspecialchars((string) (($student['email'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></span>
                                 </div>
                             <?php endif; ?>
