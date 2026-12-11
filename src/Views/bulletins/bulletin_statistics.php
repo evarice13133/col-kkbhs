@@ -112,6 +112,12 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
 <style>
     .bulletin-statistics { width: 100%; margin: 1px 0 0; font-size: 9px; line-height: 1.05; page-break-inside: avoid; }
     .bulletin-statistics table { width: 100%; margin: 0 !important; border-collapse: collapse; table-layout: fixed; }
+    .bulletin-statistics .statistics-single-table {
+        width: 100% !important;
+        max-width: none;
+        min-width: 100%;
+        margin: 0 !important;
+    }
     .bulletin-statistics td { border: 1px solid #14347a; padding: 0 2px; height: 10px; font-size: 9px; line-height: 1; }
     .bulletin-statistics-tall-cells td { height: 13px; }
     .bulletin-statistics th { padding: 0 1px; font-size: 9px; line-height: 1; }
@@ -284,8 +290,8 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                 <tr>
                     <td class="statistics-label"><?= __('lateness') ?></td>
                     <td colspan="2" class="statistics-value"><?= (int) ($statisticsDiscipline['late_count'] ?? $statisticsDiscipline['retards'] ?? 0) ?></td>
-                    <td><?= __('council_decision') ?></td>
-                    <td class="statistics-value"><?= htmlspecialchars((string) $statisticsCouncilDecision) ?></td>
+                    <td></td>
+                    <td class="statistics-value"></td>
                     <td><?= __('highest_average') ?></td>
                     <td class="statistics-value"><?= formatSimple($classStats['max'] ?? null) ?></td>
                     <td class="statistics-remarks" colspan="2" rowspan="<?= ($bulletinPeriod ?? '') === 'annuel' ? 17 : 15 ?>">
@@ -297,7 +303,7 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td>J</td>
                     <td class="statistics-value"><?= (int) ($statisticsAbsences['justified'] ?? $statisticsDiscipline['absences_justified'] ?? 0) ?></td>
                     <td><?= __('poor') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['below'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                     <td><?= __('lowest_average') ?></td>
                     <td class="statistics-value"><?= formatSimple($classStats['min'] ?? null) ?></td>
                 </tr>
@@ -305,7 +311,7 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td>N.J</td>
                     <td class="statistics-value"><?= (int) ($statisticsAbsences['unjustified'] ?? $statisticsDiscipline['absences_unjustified'] ?? 0) ?></td>
                     <td><?= __('average_level') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['middle'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                     <td><?= __('class_average') ?></td>
                     <td class="statistics-value"><?= formatSimple($classStats['average'] ?? null) ?></td>
                 </tr>
@@ -313,7 +319,7 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td class="statistics-label"><?= __('punishment') ?></td>
                     <td colspan="2" class="statistics-value"><?= (int) ($statisticsDiscipline['exclusion_days'] ?? 0) ?></td>
                     <td><?= __('fairly_good') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['passed'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                     <td rowspan="2"><?= __('subjects_above_average') ?></td>
                     <td rowspan="2" class="statistics-value"><?= (int) ($statisticsProfile['passed'] ?? 0) ?></td>
                 </tr>
@@ -322,14 +328,14 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td><?= __('conduct') ?></td>
                     <td class="statistics-value"><?= htmlspecialchars((string) ($statisticsDiscipline['warning_conduct'] ?? '')) ?></td>
                     <td><?= __('good') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['passed'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                 </tr>
                 <tr>
                     <td></td>
                     <td><?= __('academic') ?></td>
                     <td class="statistics-value"><?= htmlspecialchars((string) ($statisticsDiscipline['warning_work'] ?? '')) ?></td>
                     <td><?= __('very_good') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['passed'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                     <td rowspan="2">% <?= __('passed') ?></td>
                     <td rowspan="2" class="statistics-value"><?= formatSimple($classStats['success_rate'] ?? 0) ?>%</td>
                 </tr>
@@ -338,7 +344,7 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td><?= __('conduct') ?></td>
                     <td class="statistics-value"><?= htmlspecialchars((string) ($statisticsDiscipline['blame_conduct'] ?? '')) ?></td>
                     <td><?= __('excellent') ?></td>
-                    <td class="statistics-value"><?= $statisticsPercentage($statisticsProfile['passed'] ?? 0) ?></td>
+                    <td class="statistics-value"></td>
                 </tr>
                 <tr>
                     <td><?= __('absences') ?></td>

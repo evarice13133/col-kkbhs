@@ -58,7 +58,7 @@ if (isset($styleOnly)) {
     @media (prefers-reduced-motion: reduce) { .bulletin-loading-spinner, .bulletin-loading-track::after { animation-duration: 2.5s; } }
     @media print { .bulletin-loading-overlay { display: none !important; } }
     .print-page-frame { display: none; }
-    .bulletin-sheet { width: 100%; max-width: 200mm; min-height: 0; margin: 0 auto; display: flex; flex: 1 1 auto; flex-direction: column; page-break-after: auto; page-break-inside: avoid; padding: 0; border: none; }
+    .bulletin-sheet { width: 100%; max-width: none; min-height: 0; margin: 0 auto; display: flex; flex: 1 1 auto; flex-direction: column; page-break-after: auto; page-break-inside: avoid; padding: 0; border: none; }
     .bulletin-sheet:last-child { page-break-after: auto; }
     .bulletin-wrapper { width: 100%; max-width: 210mm; height: auto; min-height: auto; display: flex; flex-direction: column; page-break-after: always; page-break-inside: avoid; margin: 0 auto 3px; padding: 0; border: none; }
     table { width: 99.5%; margin: 0 auto 1px; border-collapse: collapse; table-layout: fixed; border: 1px solid #14347a; }
