@@ -108,6 +108,24 @@ $statisticsColumnCount = count($visibleTopRows) + 2;
 $statisticsSideColumnWidth = 18;
 $statisticsEvaluationColumnWidth = (100 - (2 * $statisticsSideColumnWidth)) / max(1, $statisticsColumnCount - 2);
 $statisticsSubjectCount = (int) ($subjectCount ?? 0);
+$institutionImagePath = static function (?string $path): string {
+    $path = trim((string) $path);
+    if ($path === '') {
+        return '';
+    }
+    if (strpos($path, 'uploads/') === 0) {
+        return '/public/' . $path;
+    }
+    if (strpos($path, '/uploads/') === 0) {
+        return '/public' . $path;
+    }
+    if (strpos($path, 'public/') === 0) {
+        return '/' . $path;
+    }
+    return $path;
+};
+$principalSignature = $institutionImagePath($i['principal_signature'] ?? null);
+$schoolStamp = $institutionImagePath($i['school_stamp'] ?? null);
 ?>
 <style>
     .bulletin-statistics { width: 100%; margin: 1px 0 0; font-size: 9px; line-height: 1.05; page-break-inside: avoid; }
@@ -128,6 +146,10 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
     .bulletin-statistics .statistics-value { text-align: center; font-weight: 700; }
     .bulletin-statistics .statistics-remarks { width: 23%; height: 100%; min-height: 74px; vertical-align: top; text-align: left; }
     .bulletin-statistics .statistics-acquisition-result { min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center; color: #14347a; }
+    .bulletin-statistics .statistics-signature-zone { width: 100%; height: 100%; min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; }
+    .bulletin-statistics .statistics-signature-label { font-size: 8px; font-weight: 700; line-height: 1.1; text-align: center; text-transform: uppercase; }
+    .bulletin-statistics .statistics-signature-image { width: 100%; max-height: 58px; object-fit: contain; }
+    .bulletin-statistics .statistics-stamp-image { width: 142px; max-height: 142px; object-fit: contain; }
     .bulletin-statistics .statistics-main-cell { width: 77%; vertical-align: top; padding: 0; }
     .bulletin-statistics .statistics-remarks-cell { width: 23%; vertical-align: top; padding: 0; }
     .bulletin-statistics .statistics-footer-spacer { width: 28%; padding: 0; border: 0; }
@@ -295,7 +317,17 @@ $statisticsSubjectCount = (int) ($subjectCount ?? 0);
                     <td><?= __('highest_average') ?></td>
                     <td class="statistics-value"><?= formatSimple($classStats['max'] ?? null) ?></td>
                     <td class="statistics-remarks" colspan="2" rowspan="<?= ($bulletinPeriod ?? '') === 'annuel' ? 17 : 15 ?>">
-                        <div class="statistics-acquisition-result"></div>
+                        <div class="statistics-acquisition-result">
+                            <div class="statistics-signature-zone">
+                                <div class="statistics-signature-label"><?= __('principal_remarks_sign') ?></div>
+                                <?php if ($schoolStamp !== ''): ?>
+                                    <img class="statistics-stamp-image" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
+                                <?php endif; ?>
+                                <?php if ($principalSignature !== ''): ?>
+                                    <img class="statistics-signature-image" src="<?= htmlspecialchars($principalSignature, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('signature_label'), ENT_QUOTES, 'UTF-8') ?>">
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </td>
                 </tr>
                 <tr>

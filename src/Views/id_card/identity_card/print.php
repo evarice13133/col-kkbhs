@@ -227,6 +227,13 @@ $verificationKey = rtrim((defined('APP_URL') ? APP_URL : ''), '/') . '|school-ca
                 $qrDataUri = (new \Endroid\QrCode\Writer\PngWriter())->write($qrCode)->getDataUri();
                 $matricule = trim((string) (($student['email'] ?? '') ?: ''));
                 $status = trim((string) (($student['status'] ?? '') ?: '-'));
+                $statusTranslation = match ($status) {
+                    'Inscrit' => $text('identity_card_enrolled'),
+                    'Non inscrit' => strtoupper($text('status_non_inscrit')),
+                    'Démissionnaire' => strtoupper($text('status_demissionnaire')),
+                    'Archivé' => $text('identity_card_archived'),
+                    default => strtoupper($status),
+                };
                 $idNumber = str_pad((string) $studentId, 9, '0', STR_PAD_LEFT);
                 ?>
                 <article class="identity-card" style="<?= htmlspecialchars(\App\Services\AccessCardPalette::cssVariables($palette), ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars(trim((string) $student['nom'] . ' ' . (string) $student['prenom']), ENT_QUOTES, 'UTF-8') ?>">
@@ -258,7 +265,7 @@ $verificationKey = rtrim((defined('APP_URL') ? APP_URL : ''), '/') . '|school-ca
                         </div>
                     </header>
 
-                    <div class="card-title"><?= htmlspecialchars(strtoupper($text('identity_card')), ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="card-title"><?= htmlspecialchars(function_exists('mb_strtoupper') ? mb_strtoupper($text('identity_card'), 'UTF-8') : strtoupper($text('identity_card')), ENT_QUOTES, 'UTF-8') ?></div>
 
                     <section class="card-body">
                         <?php if (in_array('photo', $cardFields, true)): ?>
@@ -276,30 +283,30 @@ $verificationKey = rtrim((defined('APP_URL') ? APP_URL : ''), '/') . '|school-ca
                         <dl class="student-details">
                             <?php if (in_array('last_name', $cardFields, true) || in_array('first_name', $cardFields, true)): ?>
                                 <div class="detail-row detail-name">
-                                    <dt>NAME:</dt>
+                                    <dt><?= htmlspecialchars($text('identity_card_name'), ENT_QUOTES, 'UTF-8') ?>:</dt>
                                     <dd><?= htmlspecialchars(trim((string) $student['nom'] . ' ' . (string) $student['prenom']), ENT_QUOTES, 'UTF-8') ?></dd>
                                 </div>
                             <?php endif; ?>
                             <?php if (in_array('sex', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>SEX:</dt><dd><?= htmlspecialchars((string) (($student['sexe'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_sex'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars((string) (($student['sexe'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('birth', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>DATE OF BIRTH:</dt><dd><?= htmlspecialchars($formatDate($student['date_naissance'] ?? null), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_date_of_birth'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars($formatDate($student['date_naissance'] ?? null), ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('birth_place', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>PLACE OF BIRTH:</dt><dd><?= htmlspecialchars((string) (($student['lieu_naissance'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_place_of_birth'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars((string) (($student['lieu_naissance'] ?? '') ?: '-'), ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('matricule', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>REGISTRATION NO:</dt><dd><?= htmlspecialchars($matricule !== '' ? $matricule : '-', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_registration_no'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars($matricule !== '' ? $matricule : '-', ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('status', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>STATUS:</dt><dd><?= htmlspecialchars(strtoupper($status), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_status'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars($statusTranslation, ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('class_name', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>CLASS FORM:</dt><dd><?= htmlspecialchars(strtoupper((string) $student['class_name']), ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_class_form'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars(strtoupper((string) $student['class_name']), ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                             <?php if (in_array('school_year', $cardFields, true)): ?>
-                                <div class="detail-row"><dt>ACADEMIC YEAR:</dt><dd><?= htmlspecialchars($yearName !== '' ? $yearName : '-', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                                <div class="detail-row"><dt><?= htmlspecialchars($text('identity_card_academic_year'), ENT_QUOTES, 'UTF-8') ?>:</dt><dd><?= htmlspecialchars($yearName !== '' ? $yearName : '-', ENT_QUOTES, 'UTF-8') ?></dd></div>
                             <?php endif; ?>
                         </dl>
 
