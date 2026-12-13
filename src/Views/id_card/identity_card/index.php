@@ -19,6 +19,8 @@ $cardFieldLabels = [
     'photo' => __('access_card_no_photo'),
     'matricule' => __('matricule'),
     'school_year' => __('access_card_school_year'),
+    'status' => __('access_card_status'),
+    'id_number' => __('identity_card_id_number'),
     'qr_code' => __('identity_card_qr_code'),
     'principal_signature' => __('signature_label'),
     'school_stamp' => __('school_stamp_label'),
@@ -397,7 +399,7 @@ ob_start();
             const key = input.id.replace('palette_', '');
             palette[key] = input.value.toUpperCase();
             const output = printForm.querySelector(`[data-color-value="${key}"]`);
-            if (output) output.value = palette[key];
+            if (output) output.textContent = palette[key];
         }
         updateContrast(palette);
         const dimensions = orientation === 'portrait' ? [794, 1123] : [1123, 794];

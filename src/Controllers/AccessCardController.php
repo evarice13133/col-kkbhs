@@ -74,7 +74,7 @@ class AccessCardController
         if ($identityCard && !isset($_GET['section_id'])) {
             $academicYearId = (int) ($_GET['academic_year_id'] ?? 0);
             $teachingTypeId = (int) ($_GET['teaching_type_id'] ?? 0);
-            $yearStmt = $this->db->prepare('SELECT id, nom FROM academic_years WHERE id = ? LIMIT 1');
+            $yearStmt = $this->db->prepare('SELECT id, nom, start_date, end_date FROM academic_years WHERE id = ? LIMIT 1');
             $yearStmt->execute([$academicYearId]);
             $activeYear = $yearStmt->fetch(PDO::FETCH_ASSOC);
             $classStmt = $this->db->prepare("SELECT c.id, c.nom, c.teaching_type_id, cy.nom AS cycle_name, tt.nom AS teaching_type_name
@@ -148,6 +148,24 @@ class AccessCardController
             ? $this->normalizeIdentityCardFields($_GET['fields'] ?? null)
             : $this->normalizeCardFields($_GET['fields'] ?? null);
         $pages = array_chunk($students, $cardsPerPage);
+
+        if ($identityCard && (($_GET['pdf'] ?? '0') === '1')) {
+            ob_start();
+            include __DIR__ . '/../Views/id_card/identity_card/print.php';
+            $html = ob_get_clean();
+
+            $options = new \Dompdf\Options();
+            $options->set('isRemoteEnabled', true);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->set('chroot', dirname(__DIR__, 2));
+
+            $dompdf = new \Dompdf\Dompdf($options);
+            $dompdf->loadHtml($html, 'UTF-8');
+            $dompdf->setPaper('A4', $orientation);
+            $dompdf->render();
+            $dompdf->stream('cartes-identite-scolaires.pdf', ['Attachment' => false]);
+            return;
+        }
 
         include __DIR__ . ($identityCard
             ? '/../Views/id_card/identity_card/print.php'
@@ -272,7 +290,7 @@ class AccessCardController
 
     private function normalizeIdentityCardFields($values): array
     {
-        $allowed = ['last_name', 'first_name', 'birth', 'birth_place', 'sex', 'class_name', 'contact', 'photo', 'matricule', 'school_year', 'qr_code', 'principal_signature', 'school_stamp'];
+        $allowed = ['last_name', 'first_name', 'birth', 'birth_place', 'sex', 'class_name', 'contact', 'photo', 'matricule', 'school_year', 'status', 'id_number', 'qr_code', 'principal_signature', 'school_stamp'];
         if (!is_array($values)) {
             return $allowed;
         }
@@ -300,8 +318,8 @@ class AccessCardController
 
     private function getActiveAcademicYear(): array
     {
-        $stmt = $this->db->query('SELECT id, nom FROM academic_years WHERE is_active = 1 LIMIT 1');
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: ['id' => 0, 'nom' => ''];
+        $stmt = $this->db->query('SELECT id, nom, start_date, end_date FROM academic_years WHERE is_active = 1 LIMIT 1');
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: ['id' => 0, 'nom' => '', 'start_date' => null, 'end_date' => null];
     }
 
     private function getSections(int $academicYearId): array
