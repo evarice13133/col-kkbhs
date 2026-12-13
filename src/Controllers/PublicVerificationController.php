@@ -17,6 +17,44 @@ class PublicVerificationController
         $this->db = Database::getInstance()->getConnection();
     }
 
+    public function verifyCard(): void
+    {
+        $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $parts = explode('/', trim((string) $path, '/'));
+
+        $studentId = isset($parts[1]) ? (int) $parts[1] : 0;
+        $academicYearId = isset($parts[2]) ? (int) $parts[2] : 0;
+        $providedMac = isset($parts[3]) ? strtolower(trim($parts[3])) : '';
+
+        $valid = false;
+        $student = null;
+        $year = null;
+
+        if ($studentId > 0 && $academicYearId > 0 && preg_match('/^[a-f0-9]{20}$/', $providedMac) === 1) {
+            $verificationKey = rtrim((defined('APP_URL') ? APP_URL : ''), '/') . '|school-card';
+            $expectedMac = substr(hash_hmac('sha256', $studentId . '.' . $academicYearId, $verificationKey), 0, 20);
+            if (hash_equals($expectedMac, $providedMac)) {
+                $stmt = $this->db->prepare(
+                    "SELECT s.id, s.nom, s.prenom, s.email, s.sexe, s.date_naissance, s.lieu_naissance,
+                            s.status, s.photo_eleve, c.nom AS class_name,
+                            ay.nom AS academic_year_name
+                     FROM enrollments e
+                     JOIN students s ON s.id = e.student_id
+                     JOIN classes c ON c.id = e.class_id
+                     JOIN academic_years ay ON ay.id = e.academic_year_id
+                     WHERE s.id = ? AND e.academic_year_id = ?
+                       AND s.status = 'Inscrit' AND s.actif = 1 AND s.is_withdrawn = 0
+                     LIMIT 1"
+                );
+                $stmt->execute([$studentId, $academicYearId]);
+                $student = $stmt->fetch(PDO::FETCH_ASSOC);
+                $valid = $student !== false;
+            }
+        }
+
+        include __DIR__ . '/../Views/public/verify_card.php';
+    }
+
     /**
      * Page publique de vérification de reçu de versement (Scan QR Code).
      */

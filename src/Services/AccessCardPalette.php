@@ -11,11 +11,11 @@ final class AccessCardPalette
     ];
 
     private const DEFAULTS = [
-        'background' => '#FFF2BF',
-        'accent' => '#795600',
-        'border' => '#8A6A1D',
-        'text' => '#29230F',
-        'muted' => '#625936',
+        'background' => '#EDF5FF',
+        'accent' => '#123A82',
+        'border' => '#315C9E',
+        'text' => '#111827',
+        'muted' => '#64748B',
         'tranche1' => '#FFEDB0',
         'tranche2' => '#F9E3A0',
         'tranche3' => '#F3D781',

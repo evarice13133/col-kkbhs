@@ -3358,6 +3358,8 @@ return [
     'identity_card' => 'Carte d’identité scolaire',
     'identity_card_qr_code' => 'Code QR',
     'identity_card_student' => 'Élève',
+    'identity_card_id_number' => 'Numéro de carte',
+    'access_card_status' => 'Statut',
     'layout_desc_student_passes' => 'Impression de laissez-passer collectifs grand format par classe, section ou cycle.',
     'student_passes_title' => 'Badges et laissez-passer',
     'student_passes_description' => 'Préparez les badges de sortie d’une classe, d’une section ou d’un cycle et personnalisez leurs couleurs.',

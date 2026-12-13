@@ -3447,6 +3447,8 @@ return [
     'identity_card' => 'School Identity Card',
     'identity_card_qr_code' => 'QR code',
     'identity_card_student' => 'Student',
+    'identity_card_id_number' => 'Card number',
+    'access_card_status' => 'Status',
     'layout_desc_student_passes' => 'Print large-format collective passes by class, section, or cycle.',
     'student_passes_title' => 'Badges and Internal Passes',
     'student_passes_description' => 'Prepare exit badges for a class, section, or cycle and customize their colors.',

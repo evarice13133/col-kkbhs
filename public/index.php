@@ -78,7 +78,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 // BARRAGE DE SÉCURITÉ GLOBAL (Middleware)
 // Redirige ABSOLUMENT tout visiteur non-authentifié ou session expirée vers l'écran de connexion.
-if (!in_array($path, ['/', '/login', '/logout', '/register-teacher', '/sitemap.xml', '/contact/send', '/payments/verify']) && strpos($path, '/verify-receipt') !== 0 && !Security::validateSession()) {
+if (!in_array($path, ['/', '/login', '/logout', '/register-teacher', '/sitemap.xml', '/contact/send', '/payments/verify']) && strpos($path, '/verify-receipt') !== 0 && strpos($path, '/verify-card') !== 0 && !Security::validateSession()) {
     if (strpos($path, '/api/whatsapp/') === 0) {
         header('Content-Type: application/json; charset=utf-8');
         http_response_code(401);
@@ -910,6 +910,10 @@ elseif (strpos($path, '/verify-receipt') === 0) {
     // Nouvelle route publique de vérification
     $c = new \App\Controllers\PublicVerificationController();
     $c->verifyPublic();
+}
+elseif (strpos($path, '/verify-card') === 0) {
+    $c = new \App\Controllers\PublicVerificationController();
+    $c->verifyCard();
 }
 elseif ($path === '/admin/run-migrations') {
     // Exécuter les migrations depuis le navigateur (alternative au SSH)

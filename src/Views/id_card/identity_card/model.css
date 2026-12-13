@@ -1,0 +1,506 @@
+:root {
+    --institution-blue: #1d3f91;
+    --institution-blue-deep: #123a82;
+    --institution-green: #247b31;
+    --card-blue-pale: #edf5ff;
+    --seal-red: #e31d24;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #dfe6ef;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.preview-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+}
+
+.preview-toolbar {
+    width: min(856px, calc(100vw - 48px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #26364a;
+}
+
+.preview-toolbar div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.preview-label {
+    color: #64748b;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.print-button {
+    min-height: 38px;
+    border: 0;
+    border-radius: 6px;
+    padding: 0 16px;
+    background: var(--institution-blue);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.card-stage {
+    width: min(856px, calc(100vw - 48px));
+    aspect-ratio: 856 / 540;
+}
+
+.identity-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 2px solid #315c9e;
+    border-radius: 18px;
+    background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(238, 247, 255, 0.96)),
+        repeating-linear-gradient(45deg, transparent 0 16px, rgba(90, 150, 220, 0.025) 16px 17px);
+    color: #111827;
+    box-shadow: 0 12px 32px rgba(45, 67, 96, 0.18);
+}
+
+.watermark {
+    position: absolute;
+    left: 315px;
+    top: 168px;
+    width: 320px;
+    height: 230px;
+    opacity: 0.09;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.watermark-book {
+    position: absolute;
+    left: 102px;
+    top: 62px;
+    color: #1d3f91;
+    font-size: 86px;
+    filter: grayscale(1);
+}
+
+.watermark-laurel {
+    position: absolute;
+    top: 78px;
+    color: #1d3f91;
+    font-size: 178px;
+    line-height: 1;
+}
+
+.watermark-laurel-left {
+    left: 54px;
+    transform: scaleX(-1);
+}
+
+.watermark-laurel-right {
+    right: 54px;
+}
+
+.institution-header {
+    position: relative;
+    z-index: 2;
+    height: 132px;
+    display: grid;
+    grid-template-columns: 108px 1fr 108px;
+    align-items: center;
+    padding: 12px 34px 4px;
+}
+
+.institution-logo {
+    width: 104px;
+    height: 104px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.institution-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.institution-text {
+    min-width: 0;
+    text-align: center;
+    line-height: 1;
+}
+
+.ministry-name {
+    color: var(--institution-blue);
+    font-size: 23px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.school-name {
+    margin-top: 9px;
+    color: var(--institution-green);
+    font-size: 20px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.institution-phone {
+    margin-top: 10px;
+    color: var(--institution-blue);
+    font-size: 23px;
+    font-weight: 900;
+}
+
+.card-title {
+    position: relative;
+    z-index: 3;
+    width: 458px;
+    height: 43px;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 22px;
+    background: var(--institution-blue-deep);
+    color: #fff;
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    text-align: center;
+}
+
+.card-body {
+    position: relative;
+    z-index: 2;
+    height: 298px;
+    display: grid;
+    grid-template-columns: 238px minmax(0, 1fr) 172px;
+    gap: 12px;
+    align-items: start;
+    padding: 0 24px 0 32px;
+}
+
+.student-photo {
+    width: 238px;
+    height: 276px;
+    overflow: hidden;
+    border: 5px solid var(--institution-blue);
+    border-radius: 15px;
+    background: #b23a43;
+    box-shadow: inset 0 0 0 3px #fff;
+}
+
+.student-photo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: 50% 25%;
+}
+
+.student-details {
+    height: 260px;
+    margin: 10px 0 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.detail-row {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    margin: 0;
+    color: var(--institution-blue);
+    line-height: 1;
+}
+
+.detail-row dt,
+.detail-row dd {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.detail-row dt {
+    flex: 0 0 auto;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.detail-row dd {
+    min-width: 0;
+    margin-left: 7px;
+    overflow: hidden;
+    color: #111;
+    font-size: 16px;
+    font-weight: 900;
+    text-overflow: clip;
+}
+
+.detail-name dd {
+    font-size: 17px;
+}
+
+.security-zone {
+    height: 276px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-top: 14px;
+}
+
+.qr-frame {
+    width: 168px;
+    height: 168px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 4px solid #181818;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.qr-placeholder {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.qr-placeholder img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+}
+
+.authentication-mark {
+    width: 172px;
+    height: 86px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.school-seal {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    flex: 0 0 82px;
+    border: 3px solid var(--seal-red);
+    border-radius: 50%;
+    color: var(--seal-red);
+    background: rgba(255, 255, 255, 0.88);
+}
+
+.school-seal::before,
+.school-seal::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid var(--seal-red);
+    border-radius: 50%;
+}
+
+.school-seal::after {
+    inset: 10px 5px;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+}
+
+.seal-text {
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    width: 72px;
+    transform: translateX(-50%);
+    font-size: 7px;
+    font-weight: 900;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.seal-text-top {
+    top: 8px;
+}
+
+.seal-text-bottom {
+    bottom: 8px;
+}
+
+.seal-center {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--seal-red);
+    border-radius: 50%;
+    background: #fff;
+}
+
+.seal-book {
+    font-size: 20px;
+}
+
+.principal-signature {
+    width: 84px;
+    height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    color: var(--seal-red);
+}
+
+.principal-label {
+    height: 20px;
+    font-family: "Brush Script MT", cursive;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.principal-signature img {
+    width: 84px;
+    height: 58px;
+    margin-top: -4px;
+    object-fit: contain;
+}
+
+.card-footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    height: 58px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 24px 8px 32px;
+    background: linear-gradient(180deg, #2e78cf 0 13px, var(--institution-blue-deep) 13px);
+    color: #fff;
+}
+
+.card-footer::before {
+    content: "";
+    position: absolute;
+    left: -1%;
+    top: -12px;
+    width: 102%;
+    height: 24px;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: #edf5ff;
+    clip-path: ellipse(50% 100% at 50% 100%);
+}
+
+.card-footer::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 13px;
+    background: linear-gradient(180deg, transparent 0 7px, #4b8ed9 7px);
+    clip-path: ellipse(52% 55% at 50% 100%);
+}
+
+.id-number,
+.validity-period {
+    position: relative;
+    z-index: 2;
+}
+
+.id-number {
+    font-size: 27px;
+    font-weight: 400;
+}
+
+.id-number strong {
+    font-size: 31px;
+}
+
+.validity-period {
+    min-width: 190px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #d9edff;
+    border-radius: 22px;
+    background: rgba(31, 73, 154, 0.42);
+    font-size: 31px;
+    font-weight: 900;
+}
+
+@page {
+    size: 85.6mm 54mm;
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .preview-shell {
+        justify-content: flex-start;
+        overflow-x: auto;
+    }
+
+    .preview-toolbar,
+    .card-stage {
+        width: 856px;
+        max-width: none;
+    }
+}
+
+@media print {
+    body {
+        background: #fff;
+    }
+
+    .preview-shell {
+        min-height: 54mm;
+        display: block;
+        padding: 0;
+    }
+
+    .preview-toolbar,
+.card-stage {
+        width: 85.6mm;
+        height: 54mm;
+    }
+
+    .preview-toolbar {
+        display: none;
+    }
+
+    .identity-card {
+        border-radius: 1.8mm;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
