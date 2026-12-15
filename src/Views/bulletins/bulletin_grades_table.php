@@ -88,7 +88,7 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
             <?php foreach ($groupedRows as $groupIndex => $group): ?>
                 <tr class="report-card-group-header">
                     <th colspan="<?= $tableColumns ?>" data-colspan-visible="<?= $visibleTableColumns ?>" data-colspan-hidden="<?= $hiddenTableColumns ?>">
-                        <?= htmlspecialchars((string) $group['label']) ?>
+                        <?= htmlspecialchars(formatBulletinGroupLabel((string) $group['label'])) ?>
                     </th>
                 </tr>
                 <?php $groupPoints = 0.0; $groupCoefficients = 0.0; ?>
@@ -147,12 +147,6 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
             </tr>
         </tbody>
     </table>
-    <div class="report-card-legend">
-        <strong><?= __('competency_level_key') ?></strong>
-        <span><b>CEA</b> : <?= __('cea_desc') ?></span>
-        <span><b>CNA</b> : <?= __('cna_desc') ?></span>
-        <span><b>CA</b> : <?= __('ca_desc') ?></span>
-    </div>
     <?php
     $profile = $classStats['profile'] ?? [];
     $profileTotal = (int) ($profile['total'] ?? $effectif);

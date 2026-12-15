@@ -43,6 +43,41 @@ $phoneLabelFr = $frTranslations['tel'] ?? 'TEL';
 $addressLabelFr = $frTranslations['address'] ?? 'Adresse';
 $phoneLabelEn = $enTranslations['tel'] ?? 'Tel';
 $addressLabelEn = $enTranslations['address'] ?? 'Address';
+$studentHeaderLabels = [
+    'name' => $isEnglish ? __('name') : __('name_and_surname'),
+    'repeating' => __('bulletin_repeat'),
+    'parent_contact' => __('bulletin_parent_guardian_contact'),
+    'class_enrollment' => __('bulletin_class_enrollment'),
+    'academic_year' => __('academic_year'),
+];
+$stateRepublic = $isEnglish ? $stateRepublicEn : $stateRepublicFr;
+$stateMotto = $isEnglish ? $stateMottoEn : $stateMottoFr;
+$stateMinistry = $isEnglish ? $stateMinistryEn : $stateMinistryFr;
+$stateDelegation = $isEnglish ? $stateDelegationEn : $stateDelegationFr;
+$stateDelegationHtml = $isEnglish ? $stateDelegationEnHtml : $stateDelegationFrHtml;
+$stateSlogan = $isEnglish ? $stateSloganEn : $stateSloganFr;
+$phoneLabel = $isEnglish ? $phoneLabelEn : $phoneLabelFr;
+$addressLabel = $isEnglish ? $addressLabelEn : $addressLabelFr;
+
+if (!function_exists('formatBulletinGroupLabel')) {
+    function formatBulletinGroupLabel(string $label): string
+    {
+        $normalized = preg_replace('/\s+/u', ' ', mb_strtolower(trim($label), 'UTF-8')) ?? '';
+        $translations = [
+            'matières littéraires' => __('group_label_literary'),
+            'matières littérairessss' => __('group_label_literary'),
+            'matières scientifiques' => __('group_label_scientific'),
+            'matières proffessionelles' => __('group_label_scientific'),
+            'matières professionnelles' => __('group_label_scientific'),
+            'complementary subjects' => __('group_label_complementary'),
+            'matières complémentaires' => __('group_label_complementary'),
+            'matières complementaires' => __('group_label_complementary'),
+            'compulsory subjects' => __('bulletin_group_compulsory'),
+        ];
+
+        return $translations[$normalized] ?? $label;
+    }
+}
 ?>
 
 <style>
@@ -265,23 +300,23 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
             <div class="header-left">
                 <div class="header-side-content">
                     <div class="header-line-group">
-                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublicFr) ?></p>
+                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublic) ?></p>
                     </div>
                     <div class="header-line-group">
-                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMottoFr) ?></p>
+                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMotto) ?></p>
                     </div>
                     <div class="header-line-group">
-                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistryFr) ?></p>
+                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistry) ?></p>
                     </div>
-                    <?php if ($stateDelegationFrHtml !== ''): ?>
+                    <?php if ($stateDelegationHtml !== ''): ?>
                         <div class="header-line-group">
-                            <p class="header-line delegation-line"><?= $stateDelegationFrHtml ?></p>
+                            <p class="header-line delegation-line"><?= $stateDelegationHtml ?></p>
                         </div>
                     <?php endif; ?>
-                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSloganFr) ?></p>
+                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSlogan) ?></p>
                     <div class="header-contact-row">
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabelFr) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabelFr) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabel) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabel) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
                     </div>
                 </div>
             </div>
@@ -299,35 +334,13 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                 </div>
             </div>
 
-            <div class="header-right">
-                <div class="header-side-content">
-                    <div class="header-line-group">
-                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublicEn) ?></p>
-                    </div>
-                    <div class="header-line-group">
-                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMottoEn) ?></p>
-                    </div>
-                    <div class="header-line-group">
-                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistryEn) ?></p>
-                    </div>
-                    <?php if ($stateDelegationEnHtml !== ''): ?>
-                        <div class="header-line-group">
-                            <p class="header-line delegation-line"><?= $stateDelegationEnHtml ?></p>
-                        </div>
-                    <?php endif; ?>
-                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSloganEn) ?></p>
-                    <div class="header-contact-row">
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabelEn) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabelEn) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
-                    </div>
-                </div>
-            </div>
+            <div class="header-right" aria-hidden="true"></div>
 
         </div>
 
         <div class="header-branding">
             <div class="school-name-display"><?= htmlspecialchars($schoolDisplayName) ?></div>
-            <div class="academic-year-display"><?= __('academic_years') ?> : <?= htmlspecialchars((string) ($activeYear['nom'] ?? '')) ?></div>
+            <div class="academic-year-display"><?= htmlspecialchars($studentHeaderLabels['academic_year']) ?> : <?= htmlspecialchars((string) ($activeYear['nom'] ?? '')) ?></div>
         </div>
 
         <!-- B. TITRE ET CARTE D'IDENTITÉ -->
@@ -355,9 +368,9 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                     ?>
                     <div class="student-photo-container">
                         <?php if ($hasStudentPhoto): ?>
-                            <img src="<?= htmlspecialchars($photoPath, ENT_QUOTES, 'UTF-8') ?>" alt="Photo de l'élève" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                            <img src="<?= htmlspecialchars($photoPath, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('student_photo'), ENT_QUOTES, 'UTF-8') ?>" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
                         <?php endif; ?>
-                        <div class="student-photo-placeholder" <?= $hasStudentPhoto ? 'hidden' : '' ?> aria-label="Photo de l'élève non renseignée">
+                        <div class="student-photo-placeholder" <?= $hasStudentPhoto ? 'hidden' : '' ?> aria-label="<?= htmlspecialchars(__('bulletin_student_photo_missing'), ENT_QUOTES, 'UTF-8') ?>">
                             <svg class="student-photo-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                                 <circle cx="24" cy="15" r="9"></circle>
                                 <path d="M7 43c0-9.4 7.6-17 17-17s17 7.6 17 17H7z"></path>
@@ -366,7 +379,7 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                     </div>
                 <?php else: ?>
                     <div class="student-photo-container">
-                        <div class="student-photo-placeholder" aria-label="Photo de l'élève non renseignée">
+                        <div class="student-photo-placeholder" aria-label="<?= htmlspecialchars(__('bulletin_student_photo_missing'), ENT_QUOTES, 'UTF-8') ?>">
                             <svg class="student-photo-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                                 <circle cx="24" cy="15" r="9"></circle>
                                 <path d="M7 43c0-9.4 7.6-17 17-17s17 7.6 17 17H7z"></path>
@@ -377,7 +390,7 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
             </div>
             <div class="student-identity-grid">
                 <div class="student-identity-item full">
-                    <span class="student-identity-label"><?= __('name_and_surname') ?> :</span>
+                    <span class="student-identity-label"><?= htmlspecialchars($studentHeaderLabels['name']) ?> :</span>
                     <span class="student-name-value"><?= htmlspecialchars($studentLastName . ' ' . ($student['prenom'] ?? '')) ?></span>
                 </div>
 
@@ -406,16 +419,16 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                     <span class="student-identity-value"><?= htmlspecialchars((string) ($student['sexe'] ?? '-')) ?></span>
                 </div>
                 <div class="student-identity-item">
-                    <span class="student-identity-label"><?= __('effectif') ?> :</span>
+                    <span class="student-identity-label"><?= htmlspecialchars($studentHeaderLabels['class_enrollment']) ?> :</span>
                     <span class="student-identity-value"><?= (int) $effectif ?></span>
                 </div>
                 <div class="student-identity-item">
-                    <span class="student-identity-label"><?= __('repeating') ?> :</span>
+                    <span class="student-identity-label"><?= htmlspecialchars($studentHeaderLabels['repeating']) ?> :</span>
                     <span class="student-identity-value"><?= $isRedoublant ? __('yes') : __('no') ?></span>
                 </div>
                 <div class="student-identity-footer">
                     <div class="student-identity-item student-contact-item">
-                        <span class="student-identity-label"><?= __('parents_guardians_contact') ?> :</span>
+                        <span class="student-identity-label"><?= htmlspecialchars($studentHeaderLabels['parent_contact']) ?> :</span>
                         <span class="student-identity-value"><?= htmlspecialchars(implode(' / ', array_filter([
                             $student['parent_contact'] ?? '',
                             $student['guardian_contact'] ?? '',
