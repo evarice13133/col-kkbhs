@@ -961,6 +961,18 @@ class GradeController
 
         $settingsStore = new \App\Services\SettingsStore($this->db, (int) ($classInfo['teaching_type_id'] ?? 0));
         $competencyRequired = $settingsStore->getBool('grade_entry_competency_required', false);
+        $gradeProgress = $this->getAssignmentGradesProgressStatus([
+            [
+                'class_id' => $class_id,
+                'subject_id' => $subject_id,
+                'teaching_type_id' => (int) ($classInfo['teaching_type_id'] ?? 0),
+            ],
+        ], $periode);
+        $gradeProgress = $gradeProgress[$class_id . '_' . $subject_id] ?? [
+            'is_complete' => false,
+            'filled' => 0,
+            'total' => 0,
+        ];
 
         include __DIR__ . '/../Views/grades/saisie.php';
 
@@ -1244,6 +1256,17 @@ class GradeController
         $this->sendAutosaveResponse([
             'success' => true,
             'saved_count' => count($grades),
+            'progress' => $this->getAssignmentGradesProgressStatus([
+                [
+                    'class_id' => $classId,
+                    'subject_id' => $subjectId,
+                    'teaching_type_id' => (int) $typeCheck['class_type'],
+                ],
+            ], $periode)[$classId . '_' . $subjectId] ?? [
+                'is_complete' => false,
+                'filled' => 0,
+                'total' => 0,
+            ],
         ]);
     }
 

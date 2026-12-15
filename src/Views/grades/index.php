@@ -249,7 +249,12 @@ $canExportReport = (int) $filters['class_id'] > 0 && (int) $filters['subject_id'
                                                 <?php endif; ?>
                                             </td>
                                             <td data-label="<?= htmlspecialchars((string) (__('status') ?? 'Progression'), ENT_QUOTES, 'UTF-8') ?>">
-                                                <span class="badge grade-progress-badge <?= $isComplete ? 'grade-progress-badge--complete' : ($filled > 0 ? 'grade-progress-badge--partial' : 'grade-progress-badge--pending') ?>">
+                                                <span
+                                                    class="badge grade-progress-badge <?= $isComplete ? 'grade-progress-badge--complete' : ($filled > 0 ? 'grade-progress-badge--partial' : 'grade-progress-badge--pending') ?>"
+                                                    data-grade-progress
+                                                    data-class-id="<?= $classId ?>"
+                                                    data-subject-id="<?= $subjectId ?>"
+                                                >
                                                     <?= $filled ?>/<?= $total ?>
                                                 </span>
                                             </td>
@@ -1442,6 +1447,31 @@ $canExportReport = (int) $filters['class_id'] > 0 && (int) $filters['subject_id'
         const workspace = document.querySelector('.grades-workspace');
         let gradesDataTable = null;
         const isEnglish = <?= __('lang') === 'en' ? 'true' : 'false' ?>;
+
+        window.addEventListener('message', function (event) {
+            if (event.origin !== window.location.origin || event.data?.type !== 'grade-progress-updated') return;
+
+            const badge = document.querySelector(
+                `[data-grade-progress][data-class-id="${String(event.data.classId)}"][data-subject-id="${String(event.data.subjectId)}"]`
+            );
+            if (!badge) return;
+
+            const filled = Math.max(0, Number(event.data.filled) || 0);
+            const total = Math.max(0, Number(event.data.total) || 0);
+            const isComplete = total > 0 && filled >= total;
+
+            badge.textContent = `${filled}/${total}`;
+            badge.classList.remove(
+                'grade-progress-badge--complete',
+                'grade-progress-badge--partial',
+                'grade-progress-badge--pending'
+            );
+            badge.classList.add(
+                isComplete
+                    ? 'grade-progress-badge--complete'
+                    : (filled > 0 ? 'grade-progress-badge--partial' : 'grade-progress-badge--pending')
+            );
+        });
 
         if (gradesTable && typeof DataTable !== 'undefined') {
             gradesDataTable = new DataTable(gradesTable, {

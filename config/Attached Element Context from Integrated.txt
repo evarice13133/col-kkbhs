@@ -1,0 +1,45 @@
+Attached Element Context from Integrated Browser
+
+Element: img
+
+URL: http://localhost:8000/identity-cards/print?academic_year_id=3&section_id=1&class_id=0&orientation=landscape&orientation_choice=landscape&fields%5B%5D=last_name&fields%5B%5D=first_name&fields%5B%5D=birth&fields%5B%5D=birth_place&fields%5B%5D=sex&fields%5B%5D=class_name&fields%5B%5D=contact&fields%5B%5D=photo&fields%5B%5D=matricule&fields%5B%5D=school_year&fields%5B%5D=status&fields%5B%5D=id_number&fields%5B%5D=qr_code&fields%5B%5D=principal_signature&fields%5B%5D=school_stamp&palette%5Bbackground%5D=%23fff2bf&palette%5Baccent%5D=%23795600&palette%5Bborder%5D=%238a6a1d&palette%5Btext%5D=%2329230f&palette%5Bmuted%5D=%23625936&student_id=0
+
+HTML Path: html > body > section.sheet.sheet-landscape > article.identity-card > section.card-body > aside.security-zone > div.authentication-mark > div.school-seal > img
+
+Outer HTML:
+```html
+<img src="/public/uploads/1797166142_Sceauscolairerougeetsignatureofficielle.png" alt="">
+```
+
+Dimensions:
+- top: 242px
+- left: 643px
+- width: 26px
+- height: 26px
+
+CSS:
+```css
+* { box-sizing: border-box; }
+.school-seal img { position: absolute; left: 50%; top: 50%; width: 6.8mm; height: 6.8mm; transform: translate(-50%, -50%); object-fit: contain; border-radius: 50%; }
+
+/* Inherited */
+.school-seal { color: #e31d24 }
+body { color: #111827; font-family: Arial, Helvetica, sans-serif }
+
+/* Resolved values */
+border-radius: 50%;
+box-sizing: border-box;
+color: rgb(227, 29, 36);
+display: block;
+font-family: Arial, Helvetica, sans-serif;
+height: 25.6875px;
+left: 14.4844px;
+object-fit: contain;
+overflow-clip-margin: content-box /*UA*/;
+overflow-x: clip /*UA*/;
+overflow-y: clip /*UA*/;
+position: absolute;
+top: 14.4844px;
+transform: matrix(1, 0, 0, 1, -12.8438, -12.8438);
+width: 25.6875px;
+```

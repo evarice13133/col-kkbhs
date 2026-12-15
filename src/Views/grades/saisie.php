@@ -483,10 +483,24 @@ $appreciationLabels = [
         const gradeEntryForm = document.getElementById('gradeEntryForm');
         const autosaveStatus = document.getElementById('gradeAutosaveStatus');
         const autosaveLang = <?= __('lang') === 'en' ? 'true' : 'false' ?>;
+        const gradeProgress = <?= json_encode($gradeProgress, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const pendingGradeSaves = new Map();
         let autosaveTimer = null;
         let autosaveRequest = null;
         let autosavePaused = false;
+
+        const notifyGradeProgress = progress => {
+            if (window.parent === window) return;
+            window.parent.postMessage({
+                type: 'grade-progress-updated',
+                classId,
+                subjectId,
+                filled: Number(progress?.filled ?? 0),
+                total: Number(progress?.total ?? 0)
+            }, window.location.origin);
+        };
+
+        notifyGradeProgress(gradeProgress);
         
         const competency1Select = document.getElementById('competency1Select');
         const competency2Select = document.getElementById('competency2Select');
@@ -554,7 +568,7 @@ $appreciationLabels = [
                             }
                         });
                         updateCompetencyStatus('loaded');
-                        return true;
+                        return data.progress ?? true;
                     }
 
                     savedCompetencyIds = [];
@@ -889,6 +903,7 @@ $appreciationLabels = [
             }
 
             setAutosaveStatus('saved', autosaveMessages.saved);
+            if (succeeded && succeeded !== true) notifyGradeProgress(succeeded);
             if (pendingGradeSaves.size > 0 && !autosavePaused) return flushPendingGradeSaves();
             return true;
         }

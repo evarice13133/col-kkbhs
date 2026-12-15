@@ -124,7 +124,6 @@ $institutionImagePath = static function (?string $path): string {
     }
     return $path;
 };
-$principalSignature = $institutionImagePath($i['principal_signature'] ?? null);
 $schoolStamp = $institutionImagePath($i['school_stamp'] ?? null);
 ?>
 <style>
@@ -148,7 +147,6 @@ $schoolStamp = $institutionImagePath($i['school_stamp'] ?? null);
     .bulletin-statistics .statistics-acquisition-result { min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center; color: #14347a; }
     .bulletin-statistics .statistics-signature-zone { width: 100%; height: 100%; min-height: 145px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; }
     .bulletin-statistics .statistics-signature-label { font-size: 8px; font-weight: 700; line-height: 1.1; text-align: center; text-transform: uppercase; }
-    .bulletin-statistics .statistics-signature-image { width: 100%; max-height: 58px; object-fit: contain; }
     .bulletin-statistics .statistics-stamp-image { width: 142px; max-height: 142px; object-fit: contain; }
     .bulletin-statistics .statistics-main-cell { width: 77%; vertical-align: top; padding: 0; }
     .bulletin-statistics .statistics-remarks-cell { width: 23%; vertical-align: top; padding: 0; }
@@ -322,9 +320,6 @@ $schoolStamp = $institutionImagePath($i['school_stamp'] ?? null);
                                 <div class="statistics-signature-label"><?= __('principal_remarks_sign') ?></div>
                                 <?php if ($schoolStamp !== ''): ?>
                                     <img class="statistics-stamp-image" src="<?= htmlspecialchars($schoolStamp, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('school_stamp_label'), ENT_QUOTES, 'UTF-8') ?>">
-                                <?php endif; ?>
-                                <?php if ($principalSignature !== ''): ?>
-                                    <img class="statistics-signature-image" src="<?= htmlspecialchars($principalSignature, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('signature_label'), ENT_QUOTES, 'UTF-8') ?>">
                                 <?php endif; ?>
                             </div>
                         </div>
