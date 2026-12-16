@@ -352,6 +352,8 @@ elseif (strpos($path, '/users') === 0) {
         $c->storeCaissier();
     elseif ($path === '/users/caissiers')
         $c->caissiers();
+    elseif ($path === '/users/toggle-teacher-status')
+        $c->toggleTeacherStatus($_GET['id'] ?? 0);
     elseif ($path === '/users/toggle-status')
         $c->toggleStatus($_GET['id'] ?? 0);
     elseif ($path === '/users/edit')

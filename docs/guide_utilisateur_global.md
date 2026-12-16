@@ -65,7 +65,8 @@ L'IT Manager administre l'infrastructure académique, la gestion des comptes app
    - Définir l'année comme "Active" pour l'établissement.
 2. **Gestion des Comptes Utilisateurs (`/users`)** :
    - Créer les comptes pour les enseignants, caissiers et agents d'encaissement.
-   - Réinitialiser les mots de passe et activer/désactiver les comptes.
+   - Réinitialiser les mots de passe et gérer l'état des comptes.
+   - Seul le superadministrateur peut activer ou désactiver un compte enseignant depuis la gestion des utilisateurs.
 3. **Affectation des Enseignants (`/teachers`)** :
    - Associer les matières et les classes attribuées à chaque enseignant.
 

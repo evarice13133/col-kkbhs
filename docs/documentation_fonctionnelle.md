@@ -9,7 +9,7 @@
 ## 2. Description des Modules Métier
 
 ### 2.1 Module Administration & Sécurité (RBAC)
-- **Gestion des utilisateurs** : Création, modification, désactivation et réinitialisation des comptes utilisateurs (Administrateurs, IT Managers, Comptables, Caissiers, Enseignants).
+- **Gestion des utilisateurs** : Création, modification, désactivation et réinitialisation des comptes utilisateurs (Administrateurs, IT Managers, Comptables, Caissiers, Enseignants). Le changement du statut d’un compte enseignant est réservé au superadministrateur.
 - **Rôles & Permissions (RBAC)** : Contrôle d'accès granulaire garantissant le principe du moindre privilège.
 - **Paramètres Globaux** : Configuration de l'identité de l'établissement (Nom, Code, Logos, Slogan, Titres officiels) par type d'enseignement.
 - **Logs et Piste d'Audit** : Traçabilité des connexions, des navigations et des opérations sensibles (paiements, saisie de notes, modifications de paramètres).
