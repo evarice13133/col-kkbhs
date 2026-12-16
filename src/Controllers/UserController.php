@@ -279,9 +279,9 @@ class UserController
         }
 
         if (Session::get('user_role') === 'admin') {
-            $sql = "SELECT id, nom, prenom, username, email, role, is_staff, job_title FROM users WHERE role NOT IN ('superadmin', 'admin')";
+            $sql = "SELECT id, nom, prenom, username, email, role, is_staff, job_title, status FROM users WHERE role NOT IN ('superadmin', 'admin')";
         } else {
-            $sql = "SELECT id, nom, prenom, username, email, role, is_staff, job_title FROM users WHERE 1=1";
+            $sql = "SELECT id, nom, prenom, username, email, role, is_staff, job_title, status FROM users WHERE 1=1";
         }
 
         $params = [];
@@ -470,6 +470,63 @@ class UserController
         include __DIR__ . '/../Views/users/caissiers.php';
     }
 
+    public function toggleTeacherStatus($id): void
+    {
+        \App\Core\PermissionManager::requireRole('superadmin');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            return;
+        }
+
+        $redirectUrl = '/users?role=enseignant';
+        if (!Session::verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            \App\Core\Security::log('Tentative CSRF détectée lors du changement de statut d’un compte enseignant.');
+            Session::setFlash('error', __('invalid_csrf_token'));
+            header("Location: {$redirectUrl}");
+            exit;
+        }
+
+        $userId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($userId === false) {
+            Session::setFlash('error', __('invalid_request'));
+            header("Location: {$redirectUrl}");
+            exit;
+        }
+
+        $stmt = $this->db->prepare("SELECT role, status FROM users WHERE id = ? LIMIT 1");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user || $user['role'] !== 'enseignant') {
+            Session::setFlash('error', __('invalid_request'));
+            header("Location: {$redirectUrl}");
+            exit;
+        }
+
+        $currentStatus = (int) $user['status'] === 1 ? 1 : 0;
+        $newStatus = $currentStatus === 1 ? 0 : 1;
+        $update = $this->db->prepare(
+            "UPDATE users SET status = ? WHERE id = ? AND role = 'enseignant' AND status = ?"
+        );
+        $update->execute([$newStatus, $userId, $currentStatus]);
+
+        if ($update->rowCount() !== 1) {
+            \App\Core\Security::log("Échec du changement de statut du compte enseignant #{$userId}.");
+            Session::setFlash('error', __('teacher_status_update_failed'));
+            header("Location: {$redirectUrl}");
+            exit;
+        }
+
+        \App\Core\Security::log(
+            "Statut du compte enseignant #{$userId} modifié de {$currentStatus} à {$newStatus}."
+        );
+        Session::setFlash('success', __('status_updated_success'));
+        header("Location: {$redirectUrl}");
+        exit;
+    }
+
     public function toggleStatus($id)
     {
         $stmt = $this->db->prepare("SELECT role, status FROM users WHERE id = ?");
@@ -478,6 +535,13 @@ class UserController
 
         if (!$user) {
             header("Location: /users/caissiers");
+            exit;
+        }
+
+        if ($user['role'] === 'enseignant') {
+            \App\Core\Security::log("Tentative de changement du statut d’un enseignant via l’ancienne route GET (ID: $id).");
+            Session::setFlash('error', __('invalid_request'));
+            header("Location: /users?role=enseignant");
             exit;
         }
 

@@ -14,6 +14,7 @@ $userRoleOptions = [
 if (\App\Core\Session::get('user_role') === 'admin') {
     unset($userRoleOptions['superadmin'], $userRoleOptions['admin']);
 }
+$isSuperAdmin = \App\Core\Session::get('user_role') === 'superadmin';
 ?>
 
 <div class="animate-fade-in container-fluid py-4">
@@ -99,6 +100,24 @@ if (\App\Core\Session::get('user_role') === 'admin') {
                                         </div>
                                     </div>
                                     <div class="d-flex gap-1 align-items-center">
+                                        <?php if ($user['role'] === 'enseignant' && $isSuperAdmin): ?>
+                                            <?php
+                                            $isTeacherActive = (int) $user['status'] === 1;
+                                            $toggleAction = $isTeacherActive ? __('action_deactivate') : __('action_activate');
+                                            $toggleTitle = $isTeacherActive ? __('deactivate_account_title') : __('activate_account_title');
+                                            ?>
+                                            <form method="POST" action="/users/toggle-teacher-status?id=<?= (int) $user['id'] ?>"
+                                                class="position-relative" style="z-index: 11;"
+                                                onsubmit="return confirm(<?= json_encode(__('confirm_toggle_teacher_text', ['action' => $toggleAction]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)">
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string) \App\Core\Session::generateCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                                <button type="submit"
+                                                    class="btn-icon-action <?= $isTeacherActive ? 'text-warning' : 'text-success' ?>"
+                                                    title="<?= htmlspecialchars((string) $toggleTitle, ENT_QUOTES, 'UTF-8') ?>"
+                                                    aria-label="<?= htmlspecialchars((string) $toggleTitle, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <i class="bi <?= $isTeacherActive ? 'bi-power' : 'bi-shield-check' ?>"></i>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                         <?php if (\App\Core\PermissionManager::hasPermission('manage_rbac')): ?>
                                             <a href="/pilotage/rbac?tab=users&user_id=<?= (int)$user['id'] ?>"
                                                 class="btn-icon-action text-success position-relative"
@@ -132,6 +151,12 @@ if (\App\Core\Session::get('user_role') === 'admin') {
                                     <div class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 extra-small px-2 py-1 rounded-pill fw-bold">
                                         <i class="bi bi-shield-lock-fill me-1"></i><?= htmlspecialchars($userRoleOptions[$user['role']] ?? ucfirst((string) $user['role'])) ?>
                                     </div>
+                                    <?php if ($user['role'] === 'enseignant'): ?>
+                                        <?php $isTeacherActive = (int) $user['status'] === 1; ?>
+                                        <div class="badge <?= $isTeacherActive ? 'bg-success bg-opacity-10 text-success border-success' : 'bg-danger bg-opacity-10 text-danger border-danger' ?> border border-opacity-10 extra-small px-2 py-1 rounded-pill fw-bold">
+                                            <i class="bi <?= $isTeacherActive ? 'bi-check-circle-fill' : 'bi-dash-circle-fill' ?> me-1"></i><?= $isTeacherActive ? __('status_active') : __('status_deactivated') ?>
+                                        </div>
+                                    <?php endif; ?>
                                     <?php if (!empty($user['is_staff']) && !empty($user['job_title'])): ?>
                                         <div class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-10 extra-small px-2 py-1 rounded-pill fw-bold text-truncate" title="<?= htmlspecialchars((string) $user['job_title'], ENT_QUOTES, 'UTF-8') ?>">
                                             <i class="bi bi-briefcase-fill me-1"></i><?= htmlspecialchars((string) $user['job_title']) ?>
