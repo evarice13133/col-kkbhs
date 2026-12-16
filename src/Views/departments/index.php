@@ -1,4 +1,4 @@
-<?php $title = __('departments'); ob_start(); ?>
+<?php $title = __('departments'); $departmentLanguage = __('lang'); ob_start(); ?>
 
 <div class="animate-fade-in container-fluid py-3 px-md-4">
 
@@ -15,7 +15,7 @@
                         <?= __('departments') ?>
                     </h1>
                     <p class="text-muted-theme mb-0 fw-medium opacity-75" style="font-size: 0.88rem;">
-                        <?= __('lang') === 'en' ? 'Manage pedagogical departments and academic units' : 'Gérez les départements pédagogiques et unités d\'enseignement' ?>
+                        <?= __('department_management_description') ?>
                     </p>
                 </div>
             </div>
@@ -43,7 +43,7 @@
                             <i class="bi bi-search search-icon"></i>
                             <input type="text" name="q" id="search-input" class="form-control dept-filter-input ps-5"
                                 value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>"
-                                placeholder="<?= __('search') ?> (<?= __('department_name') ?>, <?= __('code') ?>)...">
+                                placeholder="<?= __('department_search_placeholder') ?>">
                         </div>
 
                         <!-- Type Enseignement -->
@@ -78,7 +78,11 @@
     <div class="row g-4" id="departments-grid">
         <?php 
         $canManage = \App\Core\PermissionManager::hasPermission('manage_departments');
-        foreach ($departments as $dept): 
+        foreach ($departments as $dept):
+            $departmentDisplayName = trim((string) ($departmentLanguage === 'en' ? ($dept['nom_en'] ?? '') : ($dept['nom'] ?? '')));
+            if ($departmentDisplayName === '') {
+                $departmentDisplayName = (string) ($dept['nom'] ?? '');
+            }
         ?>
             <div class="col-12 col-md-6 col-xl-4 department-card-item">
                 <div class="subject-card-compact border-theme-dynamic h-100 position-relative <?= ($canManage && !$dept['status']) ? 'opacity-75' : '' ?>">
@@ -88,10 +92,10 @@
                             <div class="d-flex align-items-center gap-3">
                                 <div class="avatar-init bg-primary bg-opacity-10 text-primary fw-black rounded-4 d-flex align-items-center justify-content-center shadow-sm"
                                     style="width: 54px; height: 54px; font-size: 1.2rem;">
-                                    <?= mb_substr($dept['nom'], 0, 1) ?>
+                                    <?= mb_substr($departmentDisplayName, 0, 1) ?>
                                 </div>
                                 <div>
-                                    <h5 class="fw-black m-0 text-main-theme"><?= h($dept['nom']) ?></h5>
+                                    <h5 class="fw-black m-0 text-main-theme"><?= h($departmentDisplayName) ?></h5>
                                     <div class="d-flex align-items-center gap-2 mt-1">
                                         <span class="badge bg-soft-primary text-primary extra-small fw-bold px-2 py-1 rounded-pill">
                                             <?= h($dept['code']) ?>
@@ -115,6 +119,7 @@
                                         <button type="button" class="dropdown-item dropdown-item-modern border-0 bg-transparent text-start w-100" onclick="openEditDepartmentModal(<?= htmlspecialchars(json_encode([
                                             'id' => (int)$dept['id'],
                                             'nom' => $dept['nom'],
+                                            'nom_en' => $dept['nom_en'] ?? '',
                                             'code' => $dept['code'],
                                             'teaching_type_id' => (int)$dept['teaching_type_id'],
                                             'teaching_form_id' => (int)($dept['teaching_form_id'] ?? 0)
@@ -123,7 +128,7 @@
                                         </button>
                                     </li>
                                     <li>
-                                        <button type="button" class="dropdown-item dropdown-item-modern border-0 bg-transparent text-start w-100" onclick="confirmToggleDepartment(<?= (int)$dept['id'] ?>, <?= htmlspecialchars(json_encode($dept['nom']), ENT_QUOTES, 'UTF-8') ?>, <?= $dept['status'] ? 'true' : 'false' ?>)">
+                                        <button type="button" class="dropdown-item dropdown-item-modern border-0 bg-transparent text-start w-100" onclick="confirmToggleDepartment(<?= (int)$dept['id'] ?>, <?= htmlspecialchars(json_encode($departmentDisplayName), ENT_QUOTES, 'UTF-8') ?>, <?= $dept['status'] ? 'true' : 'false' ?>)">
                                             <i class="bi <?= $dept['status'] ? 'bi-eye-slash text-warning' : 'bi-eye text-success' ?>"></i> 
                                             <?= $dept['status'] ? __('deactivate_department') : __('activate_department') ?>
                                         </button>
@@ -132,7 +137,7 @@
                                     <li>
                                         <a class="dropdown-item dropdown-item-modern text-danger border-0 bg-transparent text-start w-100 btn-confirm-delete"
                                            href="/departments/delete?id=<?= $dept['id'] ?>&csrf_token=<?= \App\Core\Session::generateCsrfToken() ?>"
-                                           data-confirm="<?= __('confirm_delete_text') ?? 'Voulez-vous supprimer ce département ?' ?>">
+                                           data-confirm="<?= __('confirm_delete_text') ?>">
                                             <i class="bi bi-trash text-danger"></i> <?= __('delete') ?>
                                         </a>
                                     </li>
@@ -172,7 +177,7 @@
                     <i class="bi bi-building fs-1 opacity-25 mb-3 d-block"></i>
                     <h5 class="text-muted"><?= __('no_data') ?></h5>
                     <?php if ($canManage): ?>
-                        <p class="small text-muted mb-4"><?= __('no_department_help') ?? 'Commencez par créer le premier département de votre établissement.' ?></p>
+                        <p class="small text-muted mb-4"><?= __('no_department_help') ?></p>
                         <button type="button" class="btn btn-primary rounded-pill px-4" onclick="openCreateDepartmentModal()"><?= __('add_department') ?></button>
                     <?php endif; ?>
                 </div>
@@ -196,20 +201,32 @@
                         <p class="text-muted-theme small mb-0 opacity-75" id="deptModalSubtext"><?= __('department_details') ?></p>
                     </div>
                 </div>
-                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="<?= __('close') ?>"></button>
             </div>
 
             <form id="departmentForm" action="/departments/store" method="POST">
                 <div class="modal-body p-4">
                     <div class="mb-4">
-                        <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
-                            <?= __('department_name') ?> <span class="text-danger">*</span>
+                        <label for="dept_nom" class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
+                            <?= __('department_name_fr') ?> <span class="text-danger">*</span>
                         </label>
                         <div class="input-group-modern">
                             <span class="input-group-text-modern"><i class="bi bi-fonts"></i></span>
                             <input type="text" name="nom" id="dept_nom" class="form-control premium-input" 
-                                   placeholder="ex: Département de Mathématiques" required autofocus>
+                                   maxlength="100" placeholder="<?= __('department_name_fr_placeholder') ?>" required autofocus>
                         </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="dept_nom_en" class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
+                            <?= __('department_name_en') ?> <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group-modern">
+                            <span class="input-group-text-modern"><i class="bi bi-fonts"></i></span>
+                            <input type="text" name="nom_en" id="dept_nom_en" class="form-control premium-input"
+                                   maxlength="100" placeholder="<?= __('department_name_en_placeholder') ?>" required>
+                        </div>
+                        <small class="text-muted extra-small mt-1 d-block opacity-75"><?= __('department_bilingual_name_help') ?></small>
                     </div>
 
                     <div class="mb-4">
@@ -219,21 +236,21 @@
                         <div class="input-group-modern">
                             <span class="input-group-text-modern"><i class="bi bi-hash"></i></span>
                             <input type="text" name="code" id="dept_code" class="form-control premium-input" 
-                                   placeholder="ex: MATHS" required>
+                                   maxlength="20" placeholder="<?= __('department_code_placeholder') ?>" required>
                         </div>
                         <small class="text-muted extra-small mt-1 d-block opacity-75">
-                            <i class="bi bi-info-circle me-1"></i> Identifiant court utilisé pour les filtres et les enregistrements.
+                            <i class="bi bi-info-circle me-1"></i> <?= __('department_code_help') ?>
                         </small>
                     </div>
 
                     <div class="mb-4">
                         <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
-                            <?= __('teaching_type') ?? 'Type Enseignement' ?> <span class="text-danger">*</span>
+                            <?= __('teaching_type') ?> <span class="text-danger">*</span>
                         </label>
                         <div class="input-group-modern">
                             <span class="input-group-text-modern"><i class="bi bi-diagram-3"></i></span>
                             <select name="teaching_type_id" id="dept_teaching_type_id" class="form-select premium-input" required>
-                                <option value="" disabled selected><?= __('select_teaching_type') ?? 'Sélectionner le type' ?></option>
+                                <option value="" disabled selected><?= __('select_teaching_type') ?></option>
                                 <?php foreach ($teachingTypes as $tt): ?>
                                     <option value="<?= $tt['id'] ?>">
                                         <?= htmlspecialchars((string) $tt['nom']) ?>
@@ -250,7 +267,7 @@
                         <div class="input-group-modern">
                             <span class="input-group-text-modern"><i class="bi bi-bookmarks"></i></span>
                             <select name="teaching_form_id" id="dept_teaching_form_id" class="form-select premium-input" required disabled>
-                                <option value="" disabled selected><?= __('select_teaching_form') ?? 'Sélectionner la forme' ?></option>
+                                <option value="" disabled selected><?= __('select_teaching_form') ?></option>
                             </select>
                         </div>
                     </div>
@@ -285,14 +302,14 @@
                         <p class="text-muted-theme small mb-0 opacity-75" id="toggleModalDeptName"></p>
                     </div>
                 </div>
-                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="<?= __('close') ?>"></button>
             </div>
 
             <div class="modal-body p-4">
                 <div class="alert alert-warning border-0 rounded-3 mb-0" id="toggleModalAlert">
                     <i class="bi bi-info-circle-fill me-2"></i>
                     <span id="toggleModalMessage">
-                        Attention : La désactivation de ce département masquera immédiatement ses classes et ses élèves de l'ensemble des registres, formulaires et filtres actifs de l'établissement. Les données historiques restent conservées.
+                        <?= __('department_deactivate_confirmation') ?>
                     </span>
                 </div>
             </div>
@@ -572,8 +589,11 @@
 
 <script>
 const teachingFormsByType = <?= json_encode($teachingFormsByType ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP) ?>;
-const teachingFormPlaceholder = <?= json_encode(__('select_teaching_form') ?? 'Sélectionner la forme') ?>;
-const noTeachingFormForTypeText = <?= json_encode(__('no_teaching_form_for_type') ?? 'Aucune forme d’enseignement disponible pour ce type') ?>;
+const teachingFormPlaceholder = <?= json_encode(__('select_teaching_form'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const noTeachingFormForTypeText = <?= json_encode(__('no_teaching_form_for_type'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const departmentUiLanguage = <?= json_encode($departmentLanguage, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const departmentDeactivateMessage = <?= json_encode(__('department_deactivate_confirmation'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+const departmentActivateMessage = <?= json_encode(__('department_activate_confirmation'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
 function populateTeachingFormSelect(typeId, selectedFormId = null) {
     const select = document.getElementById('dept_teaching_form_id');
@@ -643,6 +663,7 @@ function openCreateDepartmentModal() {
     document.getElementById('deptModalIcon').innerHTML = '<i class="bi bi-building-add fs-4"></i>';
     
     document.getElementById('dept_nom').value = '';
+    document.getElementById('dept_nom_en').value = '';
     document.getElementById('dept_code').value = '';
     const teachingTypeInput = document.getElementById('dept_teaching_type_id');
     teachingTypeInput.value = '';
@@ -657,11 +678,13 @@ function openEditDepartmentModal(dept) {
     if (!form || !dept) return;
     form.action = '/departments/update?id=' + dept.id;
     document.getElementById('departmentModalLabel').textContent = "<?= addslashes(__('edit_department')) ?>";
-    document.getElementById('deptModalSubtext').textContent = dept.nom || '';
+    const departmentName = departmentUiLanguage === 'en' ? (dept.nom_en || dept.nom || '') : (dept.nom || '');
+    document.getElementById('deptModalSubtext').textContent = departmentName;
     document.getElementById('deptSubmitBtnText').textContent = "<?= addslashes(__('save')) ?>";
     document.getElementById('deptModalIcon').innerHTML = '<i class="bi bi-pencil-square fs-4"></i>';
 
     document.getElementById('dept_nom').value = dept.nom || '';
+    document.getElementById('dept_nom_en').value = dept.nom_en || '';
     document.getElementById('dept_code').value = dept.code || '';
     const teachingTypeInput = document.getElementById('dept_teaching_type_id');
     teachingTypeInput.value = dept.teaching_type_id || '';
@@ -680,12 +703,12 @@ function confirmToggleDepartment(deptId, deptName, isCurrentlyActive) {
 
     if (isCurrentlyActive) {
         document.getElementById('confirmToggleModalLabel').textContent = "<?= addslashes(__('deactivate_department')) ?>";
-        document.getElementById('toggleModalMessage').textContent = "Attention : La désactivation de ce département masquera immédiatement ses classes et ses élèves rattachés dans l'ensemble des formulaires et listes actives de l'application sans supprimer les données historiques. Voulez-vous vraiment désactiver ce département ?";
+        document.getElementById('toggleModalMessage').textContent = departmentDeactivateMessage;
         document.getElementById('toggleConfirmBtnText').textContent = "<?= addslashes(__('deactivate_department')) ?>";
         confirmBtn.className = "btn btn-warning rounded-pill px-4 fw-bold shadow-sm scale-on-hover text-dark";
     } else {
         document.getElementById('confirmToggleModalLabel').textContent = "<?= addslashes(__('activate_department')) ?>";
-        document.getElementById('toggleModalMessage').textContent = "Réactiver ce département le rendra de nouveau disponible ainsi que ses classes et élèves dans les formulaires et listes actives.";
+        document.getElementById('toggleModalMessage').textContent = departmentActivateMessage;
         document.getElementById('toggleConfirmBtnText').textContent = "<?= addslashes(__('activate_department')) ?>";
         confirmBtn.className = "btn btn-success rounded-pill px-4 fw-bold shadow-sm scale-on-hover text-white";
     }

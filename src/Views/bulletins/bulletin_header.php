@@ -965,6 +965,13 @@ if (isset($styleOnly)) {
 
 $i = $institution;
 $isEnglish = (($lang ?? \App\Core\Session::get('app_lang', 'fr')) === 'en');
+$departmentName = trim((string) ($isEnglish ? ($student['department_nom_en'] ?? '') : ($student['department_nom'] ?? '')));
+if (!$isEnglish && $departmentName === '') {
+    $departmentName = trim((string) ($student['department_nom'] ?? ''));
+}
+if ($departmentName === '') {
+    $departmentName = '-';
+}
 $stateRepublicFr = $i['school_republic'] ?? __('republic_of_cameroon');
 $stateRepublicEn = $i['school_republic_en'] ?? __('republic_of_cameroon');
 $stateMinistryFr = $i['school_ministry'] ?? __('ministry_secondary_education');
@@ -1014,7 +1021,7 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                     <path
                         d="M4.603 14.087a.81.81 0 0 1-.438-.42c-.195-.388-.13-.776.08-1.102.198-.307.526-.568.897-.787a7.68 7.68 0 0 1 1.482-.645 19.697 19.697 0 0 0 1.062-2.227 7.269 7.269 0 0 1-.43-1.295c-.086-.4-.119-.796-.046-1.136.075-.354.274-.672.65-.823.192-.077.4-.12.602-.077a.7.7 0 0 1 .471.215c.15.18-.162 1.305-.162 1.305v.006c-.316.427-.58.111-.58.111s.54.407.728.846c.155.362.29.74.405 1.134.208.718.36 1.4.453 1.954.555.15 1.144.33 1.705.513.29.096.55.195.74.296.262.138.45.321.492.51.042.19.014.39-.115.546-.129.155-.327.24-.546.269-.219.03-.466-.02-.713-.102a4.954 4.954 0 0 1-1.396-.757c-.88-.705-1.58-1.748-1.9-2.235-.351.054-.7.108-1.049.157-.428.06-1.08.125-1.764.125-.453.03-.9.08-1.332.146-.356.055-.705.12-1.05.19-.24.049-.49.123-.715.22z" />
                 </svg>
-                Mode Impression & Export
+                <?= __('bulletin_print_export_mode') ?>
             </div>
             <div class="pv-toolbar-hint">
                 <?= __('pv_print_hint') ?>
@@ -1135,7 +1142,7 @@ $addressLabelEn = $enTranslations['address'] ?? 'Address';
                 </td>
                 <td colspan="3" class="student-identity-row student-identity-half">
                     <span class="student-identity-label"><?= __('department') ?> :</span>
-                    <span class="student-identity-value"><?= htmlspecialchars((string) ($student['department_nom'] ?? '-')) ?></span>
+                    <span class="student-identity-value"><?= htmlspecialchars($departmentName, ENT_QUOTES, 'UTF-8') ?></span>
                 </td>
             </tr>
             <tr>
