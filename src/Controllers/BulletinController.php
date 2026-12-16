@@ -1426,7 +1426,7 @@ class BulletinController
             return $this->studentsByClassCache[$cacheKey];
         }
 
-        $stmt = $this->db->prepare("SELECT st.*, c.nom AS class_nom, d.nom AS department_nom FROM students st JOIN classes c ON c.id = st.class_id LEFT JOIN departments d ON d.id = c.department_id WHERE st.class_id = ? AND st.academic_year_id = ? AND st.status = 'Inscrit' AND st.is_withdrawn = 0 AND st.actif = 1 ORDER BY st.nom ASC, st.prenom ASC");
+        $stmt = $this->db->prepare("SELECT st.*, c.nom AS class_nom, d.nom AS department_nom, d.nom_en AS department_nom_en FROM students st JOIN classes c ON c.id = st.class_id LEFT JOIN departments d ON d.id = c.department_id WHERE st.class_id = ? AND st.academic_year_id = ? AND st.status = 'Inscrit' AND st.is_withdrawn = 0 AND st.actif = 1 ORDER BY st.nom ASC, st.prenom ASC");
         $stmt->execute([$classId, $academicYearId]);
         $this->studentsByClassCache[$cacheKey] = $stmt->fetchAll(PDO::FETCH_ASSOC);
         return $this->studentsByClassCache[$cacheKey];
@@ -1441,7 +1441,7 @@ class BulletinController
         if ($academicYearId <= 0) {
             $academicYearId = (int) ($this->getActiveAcademicYear()['id'] ?? 0);
         }
-        $stmt = $this->db->prepare("SELECT st.*, c.nom AS class_nom, d.nom AS department_nom FROM students st JOIN classes c ON c.id = st.class_id LEFT JOIN departments d ON d.id = c.department_id WHERE st.id = ? AND st.academic_year_id = ? AND st.is_withdrawn = 0 AND st.actif = 1");
+        $stmt = $this->db->prepare("SELECT st.*, c.nom AS class_nom, d.nom AS department_nom, d.nom_en AS department_nom_en FROM students st JOIN classes c ON c.id = st.class_id LEFT JOIN departments d ON d.id = c.department_id WHERE st.id = ? AND st.academic_year_id = ? AND st.is_withdrawn = 0 AND st.actif = 1");
         $stmt->execute([$studentId, $academicYearId]);
         $student = $stmt->fetch(PDO::FETCH_ASSOC);
 

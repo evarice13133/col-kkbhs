@@ -20,6 +20,13 @@
 
 $i = $institution;
 $isEnglish = (($lang ?? \App\Core\Session::get('app_lang', 'fr')) === 'en');
+$departmentName = trim((string) ($isEnglish ? ($student['department_nom_en'] ?? '') : ($student['department_nom'] ?? '')));
+if (!$isEnglish && $departmentName === '') {
+    $departmentName = trim((string) ($student['department_nom'] ?? ''));
+}
+if ($departmentName === '') {
+    $departmentName = '-';
+}
 $stateRepublicFr = $i['school_republic'] ?? __('republic_of_cameroon');
 $stateRepublicEn = $i['school_republic_en'] ?? __('republic_of_cameroon');
 $stateMinistryFr = $i['school_ministry'] ?? __('ministry_secondary_education');
@@ -44,40 +51,12 @@ $addressLabelFr = $frTranslations['address'] ?? 'Adresse';
 $phoneLabelEn = $enTranslations['tel'] ?? 'Tel';
 $addressLabelEn = $enTranslations['address'] ?? 'Address';
 $studentHeaderLabels = [
-    'name' => $isEnglish ? __('name') : __('name_and_surname'),
+    'name' => __('name'),
     'repeating' => __('bulletin_repeat'),
     'parent_contact' => __('bulletin_parent_guardian_contact'),
     'class_enrollment' => __('bulletin_class_enrollment'),
-    'academic_year' => __('academic_year'),
+    'academic_year' => __('bulletin_academic_year'),
 ];
-$stateRepublic = $isEnglish ? $stateRepublicEn : $stateRepublicFr;
-$stateMotto = $isEnglish ? $stateMottoEn : $stateMottoFr;
-$stateMinistry = $isEnglish ? $stateMinistryEn : $stateMinistryFr;
-$stateDelegation = $isEnglish ? $stateDelegationEn : $stateDelegationFr;
-$stateDelegationHtml = $isEnglish ? $stateDelegationEnHtml : $stateDelegationFrHtml;
-$stateSlogan = $isEnglish ? $stateSloganEn : $stateSloganFr;
-$phoneLabel = $isEnglish ? $phoneLabelEn : $phoneLabelFr;
-$addressLabel = $isEnglish ? $addressLabelEn : $addressLabelFr;
-
-if (!function_exists('formatBulletinGroupLabel')) {
-    function formatBulletinGroupLabel(string $label): string
-    {
-        $normalized = preg_replace('/\s+/u', ' ', mb_strtolower(trim($label), 'UTF-8')) ?? '';
-        $translations = [
-            'matières littéraires' => __('group_label_literary'),
-            'matières littérairessss' => __('group_label_literary'),
-            'matières scientifiques' => __('group_label_scientific'),
-            'matières proffessionelles' => __('group_label_scientific'),
-            'matières professionnelles' => __('group_label_scientific'),
-            'complementary subjects' => __('group_label_complementary'),
-            'matières complémentaires' => __('group_label_complementary'),
-            'matières complementaires' => __('group_label_complementary'),
-            'compulsory subjects' => __('bulletin_group_compulsory'),
-        ];
-
-        return $translations[$normalized] ?? $label;
-    }
-}
 ?>
 
 <style>
@@ -300,23 +279,23 @@ if (!function_exists('formatBulletinGroupLabel')) {
             <div class="header-left">
                 <div class="header-side-content">
                     <div class="header-line-group">
-                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublic) ?></p>
+                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublicFr) ?></p>
                     </div>
                     <div class="header-line-group">
-                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMotto) ?></p>
+                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMottoFr) ?></p>
                     </div>
                     <div class="header-line-group">
-                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistry) ?></p>
+                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistryFr) ?></p>
                     </div>
-                    <?php if ($stateDelegationHtml !== ''): ?>
+                    <?php if ($stateDelegationFrHtml !== ''): ?>
                         <div class="header-line-group">
-                            <p class="header-line delegation-line"><?= $stateDelegationHtml ?></p>
+                            <p class="header-line delegation-line"><?= $stateDelegationFrHtml ?></p>
                         </div>
                     <?php endif; ?>
-                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSlogan) ?></p>
+                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSloganFr) ?></p>
                     <div class="header-contact-row">
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabel) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
-                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabel) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabelFr) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabelFr) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
                     </div>
                 </div>
             </div>
@@ -334,7 +313,29 @@ if (!function_exists('formatBulletinGroupLabel')) {
                 </div>
             </div>
 
-            <div class="header-right" aria-hidden="true"></div>
+            <div class="header-right">
+                <div class="header-side-content">
+                    <div class="header-line-group">
+                        <p class="header-line republic-line"><?= htmlspecialchars((string) $stateRepublicEn) ?></p>
+                    </div>
+                    <div class="header-line-group">
+                        <p class="header-line motto-line"><?= htmlspecialchars((string) $stateMottoEn) ?></p>
+                    </div>
+                    <div class="header-line-group">
+                        <p class="header-line ministry-line"><?= htmlspecialchars((string) $stateMinistryEn) ?></p>
+                    </div>
+                    <?php if ($stateDelegationEnHtml !== ''): ?>
+                        <div class="header-line-group">
+                            <p class="header-line delegation-line"><?= $stateDelegationEnHtml ?></p>
+                        </div>
+                    <?php endif; ?>
+                    <p class="header-line slogan-line"><?= htmlspecialchars((string) $stateSloganEn) ?></p>
+                    <div class="header-contact-row">
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($phoneLabelEn) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolPhone) ?></span></p>
+                        <p class="header-contact"><span class="header-contact-label"><?= htmlspecialchars($addressLabelEn) ?>:</span> <span class="header-contact-value"><?= htmlspecialchars($schoolAddress) ?></span></p>
+                    </div>
+                </div>
+            </div>
 
         </div>
 
@@ -368,9 +369,9 @@ if (!function_exists('formatBulletinGroupLabel')) {
                     ?>
                     <div class="student-photo-container">
                         <?php if ($hasStudentPhoto): ?>
-                            <img src="<?= htmlspecialchars($photoPath, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars(__('student_photo'), ENT_QUOTES, 'UTF-8') ?>" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+                            <img src="<?= htmlspecialchars($photoPath, ENT_QUOTES, 'UTF-8') ?>" alt="Photo de l'élève" onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
                         <?php endif; ?>
-                        <div class="student-photo-placeholder" <?= $hasStudentPhoto ? 'hidden' : '' ?> aria-label="<?= htmlspecialchars(__('bulletin_student_photo_missing'), ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="student-photo-placeholder" <?= $hasStudentPhoto ? 'hidden' : '' ?> aria-label="Photo de l'élève non renseignée">
                             <svg class="student-photo-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                                 <circle cx="24" cy="15" r="9"></circle>
                                 <path d="M7 43c0-9.4 7.6-17 17-17s17 7.6 17 17H7z"></path>
@@ -379,7 +380,7 @@ if (!function_exists('formatBulletinGroupLabel')) {
                     </div>
                 <?php else: ?>
                     <div class="student-photo-container">
-                        <div class="student-photo-placeholder" aria-label="<?= htmlspecialchars(__('bulletin_student_photo_missing'), ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="student-photo-placeholder" aria-label="Photo de l'élève non renseignée">
                             <svg class="student-photo-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
                                 <circle cx="24" cy="15" r="9"></circle>
                                 <path d="M7 43c0-9.4 7.6-17 17-17s17 7.6 17 17H7z"></path>
@@ -396,7 +397,7 @@ if (!function_exists('formatBulletinGroupLabel')) {
 
                 <div class="student-identity-item">
                     <span class="student-identity-label"><?= __('department') ?> :</span>
-                    <span class="student-identity-value"><?= htmlspecialchars((string) ($student['department_nom'] ?? '-')) ?></span>
+                    <span class="student-identity-value"><?= htmlspecialchars($departmentName, ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
                 <div class="student-identity-item">
                     <span class="student-identity-label"><?= __('matricule') ?> :</span>

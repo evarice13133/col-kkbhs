@@ -12,7 +12,7 @@
                         </div>
                         <div>
                             <h5 class="fw-black m-0 text-primary text-uppercase letter-spacing-1"><?= __('edit_department') ?></h5>
-                            <p class="text-muted small mb-0"><?= h($department['nom']) ?></p>
+                            <p class="text-muted small mb-0"><?= h((__('lang') === 'en' ? ($department['nom_en'] ?? '') : '') ?: $department['nom']) ?></p>
                         </div>
                     </div>
                 </div>
@@ -27,13 +27,25 @@
                     <form action="/departments/update?id=<?= $department['id'] ?>" method="POST">
                         <div class="mb-4">
                             <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
-                                <?= __('department_name') ?> <span class="text-danger">*</span>
+                                <?= __('department_name_fr') ?> <span class="text-danger">*</span>
                             </label>
                             <div class="input-group-modern">
                                 <span class="input-group-text-modern"><i class="bi bi-fonts"></i></span>
                                 <input type="text" name="nom" class="form-control premium-input" 
-                                       value="<?= h($department['nom']) ?>" required autofocus>
+                                       value="<?= h($department['nom'] ?? '') ?>" maxlength="100" placeholder="<?= __('department_name_fr_placeholder') ?>" required autofocus>
                             </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
+                                <?= __('department_name_en') ?> <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group-modern">
+                                <span class="input-group-text-modern"><i class="bi bi-fonts"></i></span>
+                                <input type="text" name="nom_en" class="form-control premium-input"
+                                       value="<?= h($department['nom_en'] ?? '') ?>" maxlength="100" placeholder="<?= __('department_name_en_placeholder') ?>" required>
+                            </div>
+                            <small class="text-muted extra-small mt-1 d-block opacity-75"><?= __('department_bilingual_name_help') ?></small>
                         </div>
 
                         <div class="mb-4">
@@ -43,21 +55,38 @@
                             <div class="input-group-modern">
                                 <span class="input-group-text-modern"><i class="bi bi-hash"></i></span>
                                 <input type="text" name="code" class="form-control premium-input" 
-                                       value="<?= h($department['code']) ?>" required>
+                                       value="<?= h($department['code']) ?>" maxlength="20" placeholder="<?= __('department_code_placeholder') ?>" required>
                             </div>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
-                                <?= __('teaching_type') ?? 'Type Enseignement' ?> <span class="text-danger">*</span>
+                                <?= __('teaching_type') ?> <span class="text-danger">*</span>
                             </label>
                             <div class="input-group-modern">
                                 <span class="input-group-text-modern"><i class="bi bi-diagram-3"></i></span>
                                 <select name="teaching_type_id" class="form-select premium-input" required>
-                                    <option value="" disabled><?= __('select_teaching_type') ?? 'Sélectionner le type' ?></option>
+                                    <option value="" disabled><?= __('select_teaching_type') ?></option>
                                     <?php foreach ($teachingTypes as $tt): ?>
                                         <option value="<?= $tt['id'] ?>" <?= ((int)$department['teaching_type_id'] === (int)$tt['id']) ? 'selected' : '' ?>>
                                             <?= htmlspecialchars((string) $tt['nom']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted-theme fw-bold extra-small text-uppercase mb-2">
+                                <?= __('teaching_form') ?> <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group-modern">
+                                <span class="input-group-text-modern"><i class="bi bi-bookmarks"></i></span>
+                                <select name="teaching_form_id" class="form-select premium-input" required>
+                                    <option value="" disabled><?= __('select_teaching_form') ?></option>
+                                    <?php foreach ($teachingForms as $form): ?>
+                                        <option value="<?= (int) $form['id'] ?>" <?= (int) ($department['teaching_form_id'] ?? 0) === (int) $form['id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars((string) $form['nom'] . ' (' . (string) ($form['teaching_type_nom'] ?? '') . ')') ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>

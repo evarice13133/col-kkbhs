@@ -48,7 +48,8 @@ class DepartmentController
         $conditions[] = "(t.actif = 1 OR d.teaching_type_id IS NULL)";
 
         if ($q !== '') {
-            $conditions[] = "(d.nom LIKE ? OR d.code LIKE ?)";
+            $conditions[] = "(d.nom LIKE ? OR d.nom_en LIKE ? OR d.code LIKE ?)";
+            $params[] = '%' . $q . '%';
             $params[] = '%' . $q . '%';
             $params[] = '%' . $q . '%';
         }
@@ -94,6 +95,7 @@ class DepartmentController
         PermissionManager::requirePermission('manage_departments');
 
         $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $teachingForms = $this->getDepartmentTeachingForms();
         include __DIR__ . '/../Views/departments/create.php';
     }
 
@@ -106,13 +108,22 @@ class DepartmentController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom = trim((string)($_POST['nom'] ?? ''));
+            $nomEn = trim((string)($_POST['nom_en'] ?? ''));
             $code = strtoupper(trim((string)($_POST['code'] ?? '')));
             $teaching_type_id = !empty($_POST['teaching_type_id']) ? (int) $_POST['teaching_type_id'] : null;
             $teaching_form_id = !empty($_POST['teaching_form_id']) ? (int) $_POST['teaching_form_id'] : null;
+            $department = [
+                'nom' => $nom,
+                'nom_en' => $nomEn,
+                'code' => $code,
+                'teaching_type_id' => $teaching_type_id,
+                'teaching_form_id' => $teaching_form_id,
+            ];
 
-            if ($nom === '' || $code === '' || !$teaching_type_id || !$teaching_form_id) {
+            if ($nom === '' || $nomEn === '' || $code === '' || !$teaching_type_id || !$teaching_form_id) {
                 $error = __('required');
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/create.php';
                 return;
             }
@@ -122,13 +133,14 @@ class DepartmentController
             if (!$checkForm->fetch()) {
                 $error = __('required');
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/create.php';
                 return;
             }
 
             try {
-                $stmt = $this->db->prepare("INSERT INTO departments (nom, code, status, teaching_type_id, teaching_form_id) VALUES (?, ?, 1, ?, ?)");
-                $stmt->execute([$nom, $code, $teaching_type_id, $teaching_form_id]);
+                $stmt = $this->db->prepare("INSERT INTO departments (nom, nom_en, code, status, teaching_type_id, teaching_form_id) VALUES (?, ?, ?, 1, ?, ?)");
+                $stmt->execute([$nom, $nomEn, $code, $teaching_type_id, $teaching_form_id]);
                 
                 Session::setFlash('success', __('created_success'));
                 header("Location: /departments");
@@ -136,6 +148,7 @@ class DepartmentController
             } catch (\PDOException $e) {
                 $error = __('error_generic');
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/create.php';
             }
         }
@@ -158,7 +171,7 @@ class DepartmentController
         }
 
         $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
-        $teachingForms = $this->db->query("SELECT * FROM teaching_forms WHERE status = 1 ORDER BY nom ASC")->fetchAll(PDO::FETCH_ASSOC);
+        $teachingForms = $this->getDepartmentTeachingForms();
         include __DIR__ . '/../Views/departments/edit.php';
     }
 
@@ -171,14 +184,23 @@ class DepartmentController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom = trim((string)($_POST['nom'] ?? ''));
+            $nomEn = trim((string)($_POST['nom_en'] ?? ''));
             $code = strtoupper(trim((string)($_POST['code'] ?? '')));
             $teaching_type_id = !empty($_POST['teaching_type_id']) ? (int) $_POST['teaching_type_id'] : null;
             $teaching_form_id = !empty($_POST['teaching_form_id']) ? (int) $_POST['teaching_form_id'] : null;
+            $department = [
+                'id' => (int) $id,
+                'nom' => $nom,
+                'nom_en' => $nomEn,
+                'code' => $code,
+                'teaching_type_id' => $teaching_type_id,
+                'teaching_form_id' => $teaching_form_id,
+            ];
 
-            if ($nom === '' || $code === '' || !$teaching_type_id || !$teaching_form_id) {
+            if ($nom === '' || $nomEn === '' || $code === '' || !$teaching_type_id || !$teaching_form_id) {
                 $error = __('required');
-                $department = ['id' => $id, 'nom' => $nom, 'code' => $code, 'teaching_type_id' => $teaching_type_id, 'teaching_form_id' => $teaching_form_id];
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/edit.php';
                 return;
             }
@@ -187,23 +209,24 @@ class DepartmentController
             $checkForm->execute([$teaching_form_id, $teaching_type_id]);
             if (!$checkForm->fetch()) {
                 $error = __('required');
-                $department = ['id' => $id, 'nom' => $nom, 'code' => $code, 'teaching_type_id' => $teaching_type_id, 'teaching_form_id' => $teaching_form_id];
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/edit.php';
                 return;
             }
 
             try {
-                $stmt = $this->db->prepare("UPDATE departments SET nom = ?, code = ?, teaching_type_id = ?, teaching_form_id = ? WHERE id = ?");
-                $stmt->execute([$nom, $code, $teaching_type_id, $teaching_form_id, (int)$id]);
+                $stmt = $this->db->prepare("UPDATE departments SET nom = ?, nom_en = ?, code = ?, teaching_type_id = ?, teaching_form_id = ? WHERE id = ?");
+                $stmt->execute([$nom, $nomEn, $code, $teaching_type_id, $teaching_form_id, (int)$id]);
                 
                 Session::setFlash('success', __('updated_success'));
                 header("Location: /departments");
                 exit;
             } catch (\PDOException $e) {
+                error_log('[DepartmentController] Update failed for department ' . (int) $id . ': ' . $e->getMessage());
                 $error = __('error_generic');
-                $department = ['id' => $id, 'nom' => $nom, 'code' => $code, 'teaching_type_id' => $teaching_type_id, 'teaching_form_id' => $teaching_form_id];
                 $teachingTypes = $this->db->query("SELECT * FROM teaching_types ORDER BY position ASC")->fetchAll(PDO::FETCH_ASSOC);
+                $teachingForms = $this->getDepartmentTeachingForms();
                 include __DIR__ . '/../Views/departments/edit.php';
             }
         }
@@ -229,7 +252,7 @@ class DepartmentController
         PermissionManager::requirePermission('manage_departments');
 
         if (Session::get('user_role') !== 'superadmin') {
-            Session::setFlash('error', "Seul le Super Administrateur est autorisé à supprimer un département.");
+            Session::setFlash('error', __('department_delete_superadmin_only'));
             header("Location: /departments");
             exit;
         }
@@ -238,26 +261,39 @@ class DepartmentController
             $deps = [];
             $checkSubjects = $this->db->prepare("SELECT COUNT(*) FROM subjects WHERE department_id = ?");
             $checkSubjects->execute([(int)$id]);
-            if ($checkSubjects->fetchColumn() > 0) $deps[] = 'matières';
+            if ($checkSubjects->fetchColumn() > 0) $deps[] = __('department_dependency_subjects');
 
             $checkClasses = $this->db->prepare("SELECT COUNT(*) FROM classes WHERE department_id = ?");
             $checkClasses->execute([(int)$id]);
-            if ($checkClasses->fetchColumn() > 0) $deps[] = 'classes';
+            if ($checkClasses->fetchColumn() > 0) $deps[] = __('department_dependency_classes');
 
             if (!empty($deps)) {
-                Session::setFlash('error', "Impossible de supprimer ce département car des éléments (" . implode(', ', $deps) . ") y sont rattachés.");
+                Session::setFlash('error', __('department_delete_blocked', ['dependencies' => implode(', ', $deps)]));
                 header("Location: /departments");
                 exit;
             }
 
             $stmt = $this->db->prepare("DELETE FROM departments WHERE id = ?");
             $stmt->execute([(int)$id]);
-            Session::setFlash('success', __('deleted_success') ?? 'Supprimé avec succès.');
+            Session::setFlash('success', __('deleted_success'));
         } catch (\PDOException $e) {
-            Session::setFlash('error', __('error_generic') ?? 'Erreur lors de la suppression.');
+            Session::setFlash('error', __('error_generic'));
         }
 
         header("Location: /departments");
         exit;
+    }
+
+    private function getDepartmentTeachingForms(): array
+    {
+        $stmt = $this->db->query("
+            SELECT tf.*, tt.nom AS teaching_type_nom
+            FROM teaching_forms tf
+            LEFT JOIN teaching_types tt ON tt.id = tf.teaching_type_id
+            WHERE tf.status = 1
+            ORDER BY tt.nom ASC, tf.nom ASC
+        ");
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

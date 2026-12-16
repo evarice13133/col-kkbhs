@@ -267,7 +267,7 @@ if (isset($styleOnly)) {
                                         <div class="subject-line">
                                             <span class="subject-name"><?= htmlspecialchars($row['subject']) ?></span>
                                             <?php if ($showTeacherNamesOnBulletins): ?>
-                                                <span class="teacher-info"><?= htmlspecialchars(__('teacher')) ?>: <?= htmlspecialchars($row['teacher']) ?></span>
+                                                <span class="teacher-info"><?= htmlspecialchars(__('teacher'), ENT_QUOTES, 'UTF-8') ?>: <?= htmlspecialchars($row['teacher'], ENT_QUOTES, 'UTF-8') ?></span>
                                             <?php endif; ?>
                                         </div>
                                     </td>
@@ -312,8 +312,8 @@ if (isset($styleOnly)) {
                             <col style="width:20%;">
                         </colgroup>
                         <tr class="subject-group">
-                            <td style="text-align: left; padding: 3px 6px; border: none;"><?= chr(65 + $chunkIndex) ?> - <?= htmlspecialchars(formatBulletinGroupLabel((string) $group['label'])) ?></td>
-                            <td style="text-align: center; padding: 3px 6px; border: none;"><strong><?= formatSimple($groupPoints) ?> <?= __('points') ?> / <?= (float) ($group['total_coeffs_all'] ?? 0) ?> Coef</strong></td>
+                            <td style="text-align: left; padding: 3px 6px; border: none;"><?= chr(65 + $chunkIndex) ?> - <?= htmlspecialchars($group['label']) ?></td>
+                            <td style="text-align: center; padding: 3px 6px; border: none;"><strong><?= formatSimple($groupPoints) ?> <?= __('points') ?> / <?= (float) ($group['total_coeffs_all'] ?? 0) ?> <?= __('coef') ?></strong></td>
                             <td style="text-align: center; padding: 3px 6px; border: none;">&nbsp;</td>
                             <td style="text-align: right; padding: 3px 6px; border: none;"><strong class="<?= $groupAverage >= 10 ? 'vert' : 'rouge' ?>"><?= __('average') ?>: <?= formatSimple($groupAverage) ?></strong></td>
                         </tr>
@@ -398,7 +398,7 @@ if (isset($styleOnly)) {
                 <td style="text-align: center; font-weight: bold;">
                     <?= isset($classStats['success_rate']) ? formatSimple($classStats['success_rate']) . '%' : '-' ?>
                 </td>
-                <td style="font-weight: bold;">TOTAL A+B+C <br> <?= __('total_coeffs') ?></td>
+                <td style="font-weight: bold;"><?= strtoupper(__('total')) ?> A+B+C <br> <?= __('total_coeffs') ?></td>
                 <td style="text-align: center; font-weight: bold;">
                     <?= formatSimple($totalTotals) ?> <br> <?= (float) $totalAllCoeffs ?></td>
                 <td><?= __('honour_roll') ?></td>
@@ -531,26 +531,26 @@ if (isset($styleOnly)) {
                                 <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
                                 <path d="M4.603 14.087a.81.81 0 0 1-.438-.42c-.195-.388-.13-.776.08-1.102.198-.307.526-.568.897-.787a7.68 7.68 0 0 1 1.482-.645 19.697 19.697 0 0 0 1.062-2.227 7.269 7.269 0 0 1-.43-1.295c-.086-.4-.119-.796-.046-1.136.075-.354.274-.672.65-.823.192-.077.4-.12.602-.077a.7.7 0 0 1 .471.215c.15.18-.162 1.305-.162 1.305v.006c-.316.427-.58.111-.58.111s.54.407.728.846c.155.362.29.74.405 1.134.208.718.36 1.4.453 1.954.555.15 1.144.33 1.705.513.29.096.55.195.74.296.262.138.45.321.492.51.042.19.014.39-.115.546-.129.155-.327.24-.546.269-.219.03-.466-.02-.713-.102a4.954 4.954 0 0 1-1.396-.757c-.88-.705-1.58-1.748-1.9-2.235-.351.054-.7.108-1.049.157-.428.06-1.08.125-1.764.125-.453.03-.9.08-1.332.146-.356.055-.705.12-1.05.19-.24.049-.49.123-.715.22z"/>
                             </svg>
-                            <h2><?= __('bulletin_pdf_title') ?></h2>
+                            <h2><?= htmlspecialchars(__('bulletin_pdf_title'), ENT_QUOTES, 'UTF-8') ?></h2>
                         </div>
                         <div class="pdf-modal-body">
-                            <p><?= __('bulletin_pdf_intro') ?></p>
+                            <p><?= htmlspecialchars(__('bulletin_pdf_intro'), ENT_QUOTES, 'UTF-8') ?></p>
                             <div class="pdf-step">
                                 <span class="pdf-step-num">1</span>
-                                <span class="pdf-step-text"><?= __('bulletin_pdf_step1') ?></span>
+                                <span class="pdf-step-text"><?= htmlspecialchars(__('bulletin_pdf_step1'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="pdf-step">
                                 <span class="pdf-step-num">2</span>
-                                <span class="pdf-step-text"><?= __('bulletin_pdf_destination') ?></span>
+                                <span class="pdf-step-text"><?= htmlspecialchars(__('bulletin_pdf_destination'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                             <div class="pdf-step">
                                 <span class="pdf-step-num">3</span>
-                                <span class="pdf-step-text"><?= __('bulletin_pdf_step3') ?></span>
+                                <span class="pdf-step-text"><?= htmlspecialchars(__('bulletin_pdf_step3'), ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
                         </div>
                         <div class="pdf-modal-footer">
-                            <button class="pdf-modal-btn cancel" onclick="closePdfGuidance()"><?= __('bulletin_pdf_cancel') ?></button>
-                            <button class="pdf-modal-btn confirm" onclick="launchPdfPrint()"><?= __('bulletin_pdf_launch') ?></button>
+                            <button class="pdf-modal-btn cancel" onclick="closePdfGuidance()"><?= htmlspecialchars(__('bulletin_pdf_cancel'), ENT_QUOTES, 'UTF-8') ?></button>
+                            <button class="pdf-modal-btn confirm" onclick="launchPdfPrint()"><?= htmlspecialchars(__('bulletin_pdf_launch'), ENT_QUOTES, 'UTF-8') ?></button>
                         </div>
                     </div>
                 `;

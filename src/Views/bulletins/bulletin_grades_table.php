@@ -88,7 +88,7 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
             <?php foreach ($groupedRows as $groupIndex => $group): ?>
                 <tr class="report-card-group-header">
                     <th colspan="<?= $tableColumns ?>" data-colspan-visible="<?= $visibleTableColumns ?>" data-colspan-hidden="<?= $hiddenTableColumns ?>">
-                        <?= htmlspecialchars(formatBulletinGroupLabel((string) $group['label'])) ?>
+                        <?= htmlspecialchars((string) $group['label']) ?>
                     </th>
                 </tr>
                 <?php $groupPoints = 0.0; $groupCoefficients = 0.0; ?>
