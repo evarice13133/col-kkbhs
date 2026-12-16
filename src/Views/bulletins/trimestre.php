@@ -181,6 +181,10 @@ if (isset($styleOnly)) {
         <?php
         // Inclure le partiel d'entête HTML
         $bulletinType = strtoupper(__('trimester')) . ' ' . (int) $term;
+        $bulletinTitle = __('report_card') . ' ' . $bulletinType;
+        if (($lang ?? 'fr') === 'en' && (int) $term === 1) {
+            $bulletinTitle = strtoupper(__('first_term')) . ' ' . strtoupper(__('report_card'));
+        }
         include __DIR__ . '/bulletin_header_html.php';
         ?>
 

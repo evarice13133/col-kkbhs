@@ -439,5 +439,5 @@ $studentHeaderLabels = [
             </div>
         </div>
 
-        <div class="title-box" style="font-weight: bold;"><?= __('report_card') ?> <?= strtoupper($bulletinType) ?></div>
+        <div class="title-box" style="font-weight: bold;"><?= htmlspecialchars((string) ($bulletinTitle ?? __('report_card') . ' ' . strtoupper($bulletinType)), ENT_QUOTES, 'UTF-8') ?></div>
 
