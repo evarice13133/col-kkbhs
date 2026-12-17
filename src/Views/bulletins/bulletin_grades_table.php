@@ -32,7 +32,7 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
     $reportCardLogo = \App\Core\Helpers::normalizeLogoPath((string) $institution['school_logo']);
 }
 ?>
-<div class="report-card-grid report-card-grid-<?= htmlspecialchars($bulletinPeriod, ENT_QUOTES, 'UTF-8') ?> <?= $isTechnicalBulletin ? 'report-card-grid-technical' : '' ?><?= $subjectCountForSizing < 17 ? ' report-card-grid-under-17' : '' ?><?= !$showCompetences ? ' competences-hidden' : '' ?>">
+<div class="report-card-grid report-card-grid-<?= htmlspecialchars($bulletinPeriod, ENT_QUOTES, 'UTF-8') ?> <?= $isTechnicalBulletin ? 'report-card-grid-technical' : '' ?><?= $subjectCountForSizing < 17 ? ' report-card-grid-under-17' : '' ?><?= $subjectCountForSizing >= 13 && $subjectCountForSizing < 17 ? ' report-card-grid-dense' : '' ?><?= !$showCompetences ? ' competences-hidden' : '' ?>">
     <?php if ($reportCardLogo !== ''): ?>
         <img class="report-card-watermark" src="<?= htmlspecialchars($reportCardLogo, ENT_QUOTES, 'UTF-8') ?>" alt="" aria-hidden="true">
     <?php endif; ?>
