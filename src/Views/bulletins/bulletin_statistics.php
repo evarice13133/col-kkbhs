@@ -179,10 +179,28 @@ $schoolStamp = $institutionImagePath($i['school_stamp'] ?? null);
         .bulletin-statistics .statistics-decision-title { height: auto; padding: 1px 2px !important; }
         .bulletin-statistics .statistics-decision-content { height: auto; padding: 1px 2px !important; }
         .bulletin-statistics .statistics-decision-content strong { line-height: 9px; white-space: normal; }
+        .bulletin-sheet .report-card-grid-dense .report-card-main-table tbody tr:not(.report-card-group-header):not(.report-card-subtotal):not(.report-card-grand-total) td {
+            padding-top: .5px !important;
+            padding-bottom: .5px !important;
+        }
+        .bulletin-sheet .bulletin-statistics-dense td,
+        .bulletin-sheet .bulletin-statistics-dense th {
+            padding-top: .5px !important;
+            padding-bottom: .5px !important;
+            font-size: 8px !important;
+            line-height: .95 !important;
+        }
+        .bulletin-sheet .bulletin-statistics-dense .statistics-signature-zone {
+            height: auto !important;
+            min-height: 100px !important;
+        }
+        .bulletin-sheet .bulletin-statistics-dense .statistics-stamp-image {
+            max-height: 100px !important;
+        }
     }
 </style>
 
-<div class="bulletin-statistics<?= in_array(($bulletinPeriod ?? ''), ['sequence', 'trimestre', 'annuel'], true) ? ' bulletin-statistics-tall-cells' : '' ?><?= $statisticsSubjectCount < 17 ? ' bulletin-statistics-under-17' : '' ?>">
+<div class="bulletin-statistics<?= in_array(($bulletinPeriod ?? ''), ['sequence', 'trimestre', 'annuel'], true) ? ' bulletin-statistics-tall-cells' : '' ?><?= $statisticsSubjectCount < 17 ? ' bulletin-statistics-under-17' : '' ?><?= $statisticsSubjectCount >= 13 && $statisticsSubjectCount < 17 ? ' bulletin-statistics-dense' : '' ?>">
 <table class="statistics-single-table">
     <colgroup>
         <?php if (!$showSecondTerm): ?>
