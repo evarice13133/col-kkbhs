@@ -158,6 +158,22 @@ $appreciationLabels = [
         letter-spacing: 0.02em;
     }
 
+    .grade-input-with-clear {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+    }
+
+    .grade-clear-button {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
     .input-grade-modern::placeholder {
         color: var(--text-muted) !important;
         opacity: 0.45 !important;
@@ -394,11 +410,29 @@ $appreciationLabels = [
                                     </div>
                                 </td>
                                 <td class="text-center bg-transparent">
+                                    <?php if (!empty($isEnglishSection)): ?>
+                                    <div class="grade-input-with-clear">
                                     <input type="number" step="0.25" min="0" max="20" name="notes[<?= $st['student_id'] ?>]"
                                         class="input-grade-modern js-note-input" 
                                         data-student-id="<?= $st['student_id'] ?>"
+                                        data-has-saved-grade="<?= isset($st['valeur']) && $st['valeur'] !== '' ? 'true' : 'false' ?>"
                                         value="<?= isset($st['valeur']) ? htmlspecialchars((string) $st['valeur']) : '' ?>"
                                         placeholder="12.5">
+                                        <button type="button" class="btn btn-outline-danger rounded-circle grade-clear-button js-clear-grade"
+                                                data-student-id="<?= $st['student_id'] ?>"
+                                                aria-label="<?= htmlspecialchars(__('grade_clear') ?? 'Clear mark', ENT_QUOTES, 'UTF-8') ?>"
+                                                title="<?= htmlspecialchars(__('grade_clear') ?? 'Clear mark', ENT_QUOTES, 'UTF-8') ?>"
+                                                <?= isset($st['valeur']) && $st['valeur'] !== '' ? '' : 'disabled' ?>>
+                                            <i class="bi bi-eraser" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                    <?php else: ?>
+                                    <input type="number" step="0.25" min="0" max="20" name="notes[<?= $st['student_id'] ?>]"
+                                        class="input-grade-modern js-note-input"
+                                        data-student-id="<?= $st['student_id'] ?>"
+                                        value="<?= isset($st['valeur']) ? htmlspecialchars((string) $st['valeur']) : '' ?>"
+                                        placeholder="12.5">
+                                    <?php endif; ?>
                                     <input type="hidden" name="appreciations[<?= $st['student_id'] ?>]"
                                         class="js-appreciation-input"
                                         data-student-id="<?= $st['student_id'] ?>"
@@ -483,6 +517,7 @@ $appreciationLabels = [
         const gradeEntryForm = document.getElementById('gradeEntryForm');
         const autosaveStatus = document.getElementById('gradeAutosaveStatus');
         const autosaveLang = <?= __('lang') === 'en' ? 'true' : 'false' ?>;
+        const isEnglishSection = <?= !empty($isEnglishSection) ? 'true' : 'false' ?>;
         const gradeProgress = <?= json_encode($gradeProgress, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
         const pendingGradeSaves = new Map();
         let autosaveTimer = null;
@@ -854,6 +889,13 @@ $appreciationLabels = [
             if (!response.ok || !data || data.success !== true) {
                 throw new Error((data && data.message) || autosaveMessages.error);
             }
+            batch.forEach(grade => {
+                const noteInput = gradeEntryForm.querySelector('.js-note-input[data-student-id="' + grade.student_id + '"]');
+                if (!noteInput || !('hasSavedGrade' in noteInput.dataset)) return;
+                noteInput.dataset.hasSavedGrade = grade.value === '' ? 'false' : 'true';
+                const clearButton = gradeEntryForm.querySelector('.js-clear-grade[data-student-id="' + grade.student_id + '"]');
+                if (clearButton) clearButton.disabled = grade.value === '';
+            });
             return true;
         }
 
@@ -918,12 +960,32 @@ $appreciationLabels = [
         }
 
         gradeEntryForm.querySelectorAll('.js-note-input').forEach(noteInput => {
+            const clearButton = gradeEntryForm.querySelector('.js-clear-grade[data-student-id="' + noteInput.dataset.studentId + '"]');
+            if (clearButton) {
+                clearButton.addEventListener('click', function () {
+                    noteInput.value = '';
+                    noteInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    noteInput.focus();
+                });
+            }
+
             noteInput.addEventListener('input', function () {
                 const studentId = String(noteInput.dataset.studentId || '');
                 const rawValue = noteInput.value.trim();
 
                 if (rawValue === '') {
                     pendingGradeSaves.delete(studentId);
+                    if (isEnglishSection && noteInput.dataset.hasSavedGrade === 'true') {
+                        pendingGradeSaves.set(studentId, {
+                            student_id: studentId,
+                            value: '',
+                            appreciation: '',
+                            automatic: false
+                        });
+                        setAutosaveStatus('pending', autosaveMessages.queued);
+                        schedulePendingGradeSaves();
+                        return;
+                    }
                     setAutosaveStatus(pendingGradeSaves.size > 0 ? 'pending' : 'empty', pendingGradeSaves.size > 0 ? autosaveMessages.queued : autosaveMessages.empty);
                     schedulePendingGradeSaves();
                     return;

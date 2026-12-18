@@ -1168,6 +1168,7 @@ return [
     'grade_entry_title' => 'Marks Management',
     'grade_entry_subtitle' => 'Entry by class.',
     'save_grades' => 'Save marks',
+    'grade_clear' => 'Clear mark',
     'grade_save_confirm_title' => 'Verification Before Saving',
     'grade_save_confirm_text' => 'Please review the summary of your entry below before confirming.',
     'grade_save_total_students' => 'Total Students',
