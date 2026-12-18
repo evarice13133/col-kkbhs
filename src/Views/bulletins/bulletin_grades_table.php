@@ -1,5 +1,6 @@
 <?php
 $isTechnicalBulletin = ($evaluation_form ?? 'general') === 'technical';
+$isEnglishSection = (bool) ($isEnglishSection ?? false);
 $bulletinPeriod = $bulletinPeriod ?? 'sequence';
 $showEvaluationTests = $bulletinPeriod === 'trimestre';
 $showAnnualTerms = $bulletinPeriod === 'annuel';
@@ -97,9 +98,11 @@ if ($reportCardLogo === '' && !empty($institution['school_logo'])) {
                     $averageValue = $row['note'] ?? $row['term_note'] ?? $row['annual_note'] ?? null;
                     $scoreValue = $row['weighted'] ?? (($averageValue !== null) ? (float) $averageValue * (float) ($row['coefficient'] ?? 0) : null);
                     $groupPoints += (float) ($scoreValue ?? 0);
-                    $groupCoefficients += (float) ($row['coefficient'] ?? 0);
                     $grandPoints += (float) ($scoreValue ?? 0);
-                    $grandCoefficients += (float) ($row['coefficient'] ?? 0);
+                    if (!$isEnglishSection || $averageValue !== null) {
+                        $groupCoefficients += (float) ($row['coefficient'] ?? 0);
+                        $grandCoefficients += (float) ($row['coefficient'] ?? 0);
+                    }
                     $totalSubjects++;
                     if ($averageValue !== null && (float) $averageValue >= 10) $passedSubjects++;
                     ?>
