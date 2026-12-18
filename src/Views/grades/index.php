@@ -673,6 +673,10 @@ $canExportReport = (int) $filters['class_id'] > 0 && (int) $filters['subject_id'
         overflow: visible !important;
     }
 
+    .grades-workspace .grades-table-card .table-responsive-custom {
+        overflow: visible;
+    }
+
     @media (max-width: 767.98px) {
         .grades-workspace #gradesTable {
             display: block;

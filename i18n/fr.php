@@ -893,6 +893,7 @@ return [
     'grade_entry_title' => 'saisies Notes',
     'grade_entry_subtitle' => 'Saisie par classe.',
     'save_grades' => 'Enregistrer les notes',
+    'grade_clear' => 'Effacer la note',
     'grade_save_confirm_title' => 'Vérification avant enregistrement',
     'grade_save_confirm_text' => 'Veuillez vérifier le résumé de votre saisie ci-dessous avant de valider.',
     'grade_save_total_students' => 'Total Élèves',

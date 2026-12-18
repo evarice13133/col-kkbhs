@@ -879,6 +879,8 @@ class GradeController
             die(__('unauthorized_gradebook_access'));
         }
 
+        $isEnglishSection = $this->isEnglishSection($class_id);
+
         // Récupérer uniquement les évaluations correspondant au type d'enseignement de la classe
         $periodes = $this->getAvailableEvaluationTypes((int) ($classInfo['teaching_type_id'] ?? 0));
         $periode = $_GET['periode'] ?? ($periodes[0] ?? '');
@@ -1034,6 +1036,7 @@ class GradeController
             $this->sendAutosaveResponse(['success' => false, 'message' => __('unauthorized_action')], 403);
         }
 
+        $isEnglishSection = $this->isEnglishSection($classId);
         $typeCheck = $this->fetchOne(
             'SELECT c.teaching_type_id AS class_type, s.teaching_type_id AS subject_type
              FROM classes c, subjects s
@@ -1072,6 +1075,7 @@ class GradeController
         $academicYearId = (int) $activeYear['id'];
 
         $grades = [];
+        $gradeIdsToClear = [];
         foreach ($rawGrades as $grade) {
             if (!is_array($grade) || !isset($grade['student_id']) || !array_key_exists('value', $grade)) {
                 $this->sendAutosaveResponse(['success' => false, 'message' => __('invalid_request')], 422);
@@ -1079,8 +1083,16 @@ class GradeController
 
             $studentId = (int) $grade['student_id'];
             $rawValue = trim((string) $grade['value']);
+            if ($rawValue === '') {
+                if (!$isEnglishSection || $studentId <= 0) {
+                    $this->sendAutosaveResponse(['success' => false, 'message' => __('invalid_request')], 422);
+                }
+                $gradeIdsToClear[$studentId] = true;
+                continue;
+            }
+
             $normalizedValue = str_replace(',', '.', $rawValue);
-            if ($studentId <= 0 || $rawValue === '' || !is_numeric($normalizedValue)) {
+            if ($studentId <= 0 || !is_numeric($normalizedValue)) {
                 $this->sendAutosaveResponse(['success' => false, 'message' => __('invalid_request')], 422);
             }
 
@@ -1103,11 +1115,11 @@ class GradeController
             ];
         }
 
-        if (empty($grades)) {
+        if (empty($grades) && empty($gradeIdsToClear)) {
             $this->sendAutosaveResponse(['success' => false, 'message' => __('invalid_request')], 422);
         }
 
-        $studentIds = array_keys($grades);
+        $studentIds = array_values(array_unique(array_merge(array_keys($grades), array_keys($gradeIdsToClear))));
         $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
         $studentStmt = $this->db->prepare(
             "SELECT id
@@ -1122,7 +1134,7 @@ class GradeController
         );
         $studentStmt->execute(array_merge($studentIds, [$classId, $academicYearId]));
         $validStudentIds = array_map('intval', $studentStmt->fetchAll(PDO::FETCH_COLUMN));
-        if (count($validStudentIds) !== count($grades)) {
+        if (count($validStudentIds) !== count($studentIds)) {
             $this->sendAutosaveResponse(['success' => false, 'message' => __('student_not_found')], 422);
         }
 
@@ -1134,10 +1146,11 @@ class GradeController
         $subjectNom = $subjectData['nom'] ?? 'Matière Supprimée';
         $userRole = Session::get('user_role');
         $createdByType = in_array($userRole, ['admin', 'superadmin'], true) ? 'admin' : 'enseignant';
-        $existingStudentIds = $this->getExistingGradeStudentIds($subjectId, $periode, $academicYearId, $studentIds);
+        $existingStudentIds = $this->getExistingGradeStudentIds($subjectId, $periode, $academicYearId, array_keys($grades));
 
         $createdCount = 0;
         $updatedCount = 0;
+        $deletedCount = 0;
         try {
             $this->db->beginTransaction();
             $insertStmt = $this->db->prepare(
@@ -1152,6 +1165,10 @@ class GradeController
                  SET valeur = ?, appreciation = ?, teacher_id = ?, sequence_id = ?,
                      teacher_nom_snapshot = ?, teacher_prenom_snapshot = ?,
                      subject_nom_snapshot = ?, created_by_type = ?
+                 WHERE student_id = ? AND subject_id = ? AND periode = ? AND academic_year_id = ?'
+            );
+            $deleteStmt = $this->db->prepare(
+                'DELETE FROM grades
                  WHERE student_id = ? AND subject_id = ? AND periode = ? AND academic_year_id = ?'
             );
             $verifyStmt = $this->db->prepare(
@@ -1207,6 +1224,11 @@ class GradeController
                 }
             }
 
+            foreach (array_keys($gradeIdsToClear) as $studentId) {
+                $deleteStmt->execute([$studentId, $subjectId, $periode, $academicYearId]);
+                $deletedCount += $deleteStmt->rowCount();
+            }
+
             $this->db->commit();
         } catch (\PDOException $e) {
             if ($this->db->inTransaction()) {
@@ -1235,15 +1257,34 @@ class GradeController
         }
 
         try {
-            (new ActivityTracker($this->db))->recordGradesSaved(
-                $teacherId,
-                $periode,
-                $classId,
-                $subjectId,
-                $createdCount,
-                $updatedCount,
-                '/notes/autosave'
-            );
+            $activityTracker = new ActivityTracker($this->db);
+            if ($createdCount > 0 || $updatedCount > 0) {
+                $activityTracker->recordGradesSaved(
+                    $teacherId,
+                    $periode,
+                    $classId,
+                    $subjectId,
+                    $createdCount,
+                    $updatedCount,
+                    '/notes/autosave'
+                );
+            }
+            if ($deletedCount > 0) {
+                $activityTracker->recordEvent('grades_deleted', 'teacher_activity', [
+                    'user_id' => $teacherId,
+                    'user_role' => (string) Session::get('user_role'),
+                    'route' => '/notes/autosave',
+                    'http_method' => 'POST',
+                    'entity_type' => 'gradebook',
+                    'entity_id' => $subjectId,
+                    'event_count' => $deletedCount,
+                    'metadata' => [
+                        'class_id' => $classId,
+                        'subject_id' => $subjectId,
+                        'periode' => $periode,
+                    ],
+                ]);
+            }
         } catch (\PDOException $e) {
             error_log(sprintf(
                 'Grade autosave activity tracking failed (class_id=%d, subject_id=%d): %s',
@@ -1256,6 +1297,7 @@ class GradeController
         $this->sendAutosaveResponse([
             'success' => true,
             'saved_count' => count($grades),
+            'deleted_count' => $deletedCount,
             'progress' => $this->getAssignmentGradesProgressStatus([
                 [
                     'class_id' => $classId,
@@ -1372,6 +1414,7 @@ class GradeController
         }
 
         $teachingTypeId = (int) ($typeCheck['class_type'] ?? 0);
+        $isEnglishSection = $this->isEnglishSection($class_id);
         $settingsStore = new \App\Services\SettingsStore($this->db, $teachingTypeId);
         $competencyRequired = $settingsStore->getBool('grade_entry_competency_required', false);
 
@@ -1461,6 +1504,7 @@ class GradeController
 
             $createdCount = 0;
             $updatedCount = 0;
+            $deletedCount = 0;
 
             // Récupérer les informations de l'enseignant et de la matière pour les snapshots
             $teacherInfo = $this->db->prepare("SELECT nom, prenom FROM users WHERE id = ?")->execute([$teacher_id]);
@@ -1526,6 +1570,20 @@ class GradeController
                 WHERE student_id = ? AND subject_id = ? AND periode = ? AND academic_year_id = ?
                 LIMIT 1
             ");
+            $deleteStmt = $this->db->prepare("
+                DELETE FROM grades
+                WHERE student_id = ? AND subject_id = ? AND periode = ? AND academic_year_id = ?
+                  AND student_id IN (
+                      SELECT st.id
+                      FROM students st
+                      WHERE st.id = ?
+                        AND st.class_id = ?
+                        AND st.academic_year_id = ?
+                        AND st.actif = 1
+                        AND st.status = 'Inscrit'
+                        AND st.is_withdrawn = 0
+                  )
+            ");
 
 
 
@@ -1537,11 +1595,24 @@ class GradeController
 
 
 
-                if ($valeur === '' || $valeur === null)
-
-
-
+                if ($valeur === '' || $valeur === null) {
+                    if ($isEnglishSection) {
+                        $studentIdToClear = (int) $student_id;
+                        if ($studentIdToClear > 0) {
+                            $deleteStmt->execute([
+                                $studentIdToClear,
+                                $subject_id,
+                                $periode,
+                                $activeYear['id'],
+                                $studentIdToClear,
+                                $class_id,
+                                $activeYear['id'],
+                            ]);
+                            $deletedCount += $deleteStmt->rowCount();
+                        }
+                    }
                     continue;
+                }
 
 
 
@@ -1651,7 +1722,7 @@ class GradeController
                 }
             }
 
-            if ($createdCount + $updatedCount === 0) {
+            if ($createdCount + $updatedCount + $deletedCount === 0) {
                 throw new \RuntimeException(__('no_grades_to_save'));
             }
 
@@ -1668,7 +1739,26 @@ class GradeController
 
 
 
-            (new ActivityTracker($this->db))->recordGradesSaved($teacher_id, $periode, $class_id, $subject_id, $createdCount, $updatedCount);
+            $activityTracker = new ActivityTracker($this->db);
+            if ($createdCount > 0 || $updatedCount > 0) {
+                $activityTracker->recordGradesSaved($teacher_id, $periode, $class_id, $subject_id, $createdCount, $updatedCount);
+            }
+            if ($deletedCount > 0) {
+                $activityTracker->recordEvent('grades_deleted', 'teacher_activity', [
+                    'user_id' => $teacher_id,
+                    'user_role' => (string) Session::get('user_role'),
+                    'route' => '/notes/store',
+                    'http_method' => 'POST',
+                    'entity_type' => 'gradebook',
+                    'entity_id' => $subject_id,
+                    'event_count' => $deletedCount,
+                    'metadata' => [
+                        'class_id' => $class_id,
+                        'subject_id' => $subject_id,
+                        'periode' => $periode,
+                    ],
+                ]);
+            }
 
 
 
@@ -2433,6 +2523,22 @@ class GradeController
 
 
 
+
+    private function isEnglishSection(int $classId): bool
+    {
+        $stmt = $this->db->prepare("
+            SELECT s.nom
+            FROM sections s
+            JOIN classes c ON c.section_id = s.id
+            WHERE c.id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$classId]);
+        $sectionName = (string) $stmt->fetchColumn();
+
+        return stripos($sectionName, 'Anglophone') !== false
+            || stripos($sectionName, 'English') !== false;
+    }
 
     private function canManageAssignment($subject_id, $class_id)
 
