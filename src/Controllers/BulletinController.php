@@ -687,7 +687,7 @@ class BulletinController
             $row['competence'] = $competencies[$row['subject_id']] ?? '';
         }
         unset($row);
-        $groupedRows = $this->groupRowsBySubjectGroup($rows);
+        $groupedRows = $this->groupRowsBySubjectGroup($rows, $isEnglishSection);
         // La période discipline correspond au trimestre de la séquence
         $disciplinePeriode = 'trim_' . (int) ($sequence['trimestre'] ?? 1);
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [$disciplinePeriode], (int) $activeYear['id']);
@@ -714,6 +714,7 @@ class BulletinController
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
             'evaluation_form' => $this->getEvaluationForm((int) $student['class_id']),
+            'isEnglishSection' => $isEnglishSection,
         ];
     }
 
@@ -875,7 +876,7 @@ class BulletinController
             return $row['term_note'] !== null && $row['term_note'] < 10;
         }), 'subject');
 
-        $groupedRows = $this->groupRowsBySubjectGroup($rows);
+        $groupedRows = $this->groupRowsBySubjectGroup($rows, $isEnglishSection);
         // La période discipline correspond directement au trimestre (1, 2 ou 3)
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [$term], (int) $activeYear['id']);
         $evaluationLabels = array_values(array_filter(array_map(function ($seq) {
@@ -932,6 +933,7 @@ class BulletinController
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
             'evaluation_form' => $this->getEvaluationForm((int) $student['class_id']),
+            'isEnglishSection' => $isEnglishSection,
         ];
     }
 
@@ -1056,7 +1058,7 @@ class BulletinController
             $row['competence'] = $competencies[$row['subject_id']] ?? '';
         }
         unset($row);
-        $groupedRows = $this->groupRowsBySubjectGroup($rows);
+        $groupedRows = $this->groupRowsBySubjectGroup($rows, $isEnglishSection);
         // L'annuel agrège les 3 trimestres (périodes 1, 2, 3)
         $discipline = $precomputedDiscipline ?? $this->buildDisciplineData($student, [1, 2, 3], (int) $activeYear['id']);
 
@@ -1082,6 +1084,7 @@ class BulletinController
             'globalAppreciation' => $this->getCouncilAppreciation($average),
             'overallAcquisitionLevel' => $this->getAcquisitionLevel($average),
             'evaluation_form' => $this->getEvaluationForm($classId),
+            'isEnglishSection' => $isEnglishSection,
         ];
     }
 
@@ -1273,6 +1276,9 @@ class BulletinController
                 }
 
                 $annualNote = $this->computeAnnualAverageFromTerms($termNotes);
+                if ($annualNote === null) {
+                    continue;
+                }
                 $averages[$studentId]['weighted'] += $annualNote * $coefficient;
                 $averages[$studentId]['coeff'] += $coefficient;
             }
@@ -2153,7 +2159,7 @@ class BulletinController
         exit;
     }
 
-    protected function groupRowsBySubjectGroup(array $rows): array
+    protected function groupRowsBySubjectGroup(array $rows, bool $isEnglishSection = false): array
     {
         $groups = [];
 
@@ -2168,9 +2174,12 @@ class BulletinController
 
             $groups[$groupName]['rows'][] = $row;
 
-            $groups[$groupName]['total_coeffs_all'] += (float) ($row['coefficient'] ?? 0);
-            $groups[$groupName]['total_points'] += (float) ($row['weighted'] ?? 0);
-            $groups[$groupName]['total_coefficients'] += (float) ($row['coefficient'] ?? 0);
+            $hasGrade = isset($row['note']) || isset($row['term_note']) || isset($row['annual_note']);
+            if (!$isEnglishSection || $hasGrade) {
+                $groups[$groupName]['total_coeffs_all'] += (float) ($row['coefficient'] ?? 0);
+                $groups[$groupName]['total_points'] += (float) ($row['weighted'] ?? 0);
+                $groups[$groupName]['total_coefficients'] += (float) ($row['coefficient'] ?? 0);
+            }
         }
 
         uasort($groups, static function (array $first, array $second): int {
@@ -2490,14 +2499,14 @@ class BulletinController
         return round(array_sum($values) / count($values), 2);
     }
 
-    protected function computeAnnualAverageFromTerms(array $termNotes): float
+    protected function computeAnnualAverageFromTerms(array $termNotes): ?float
     {
         $values = array_values(array_filter(
             $termNotes,
             static fn($value) => $value !== null
         ));
         if (empty($values)) {
-            return 0.0;
+            return null;
         }
         return round(array_sum($values) / count($values), 2);
     }
